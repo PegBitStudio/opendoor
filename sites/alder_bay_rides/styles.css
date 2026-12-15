@@ -1,16 +1,62 @@
-:root{--ns-primary:#b8651b;--ns-accent:#b8651b;--ns-bg:#fff;--ns-text:#1b1b1b}
-body{font-family:system-ui,sans-serif;max-width:46rem;margin:0 auto;padding:1rem;line-height:1.5;color:#1b1b1b}
-.demo-banner{background:#fff3cd;border:1px solid #e0c36a;padding:.4rem .8rem;border-radius:6px;font-size:.9rem}
-h1{color:#b8651b}
-form#check-form{display:grid;gap:.6rem}
-label{display:grid;gap:.2rem;font-weight:600}
-select,button{font:inherit;padding:.4rem}
-button{background:#b8651b;color:#fff;border:0;border-radius:6px;cursor:pointer}
-.status{font-weight:700;text-transform:capitalize}
-.live{padding:.5rem .8rem;border-radius:6px;border-left:6px solid #888;background:#f4f4f4}
-.live.open{border-color:#2f6b3a;background:#eaf5ec}
-.live.limited{border-color:#b8651b;background:#fdf1e3}
-.live.closed,.live.unknown{border-color:#b3261e;background:#fbeaea}
+:root{--svc:#9a4f12;--ns-primary:#9a4f12;--ns-accent:#9a4f12;--ns-bg:#fff;--ns-text:#191d26;--border:#dde1ec;--canvas:#f6f7fa}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;background:var(--canvas);color:#191d26;line-height:1.55;-webkit-font-smoothing:antialiased}
+.container{max-width:64rem;margin:0 auto;padding:0 1.25rem}
+.demo-banner{background:#fff8e1;border-bottom:1px solid #ead18b;color:#4f3b06;font-size:.87rem;padding:.45rem 0}
+.demo-inner{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.6rem}
+.demo-left{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
+.demo-pill{background:#8a6100;color:#fff;font-size:.71rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:.1rem .46rem;border-radius:999px}
+.hub-link{color:#2b2978;font-weight:700;text-decoration:none;background:#fff;border:1px solid #d8c68e;padding:.18rem .6rem;border-radius:6px;font-size:.83rem}
+.hub-link:hover{text-decoration:underline}
+.site-header{background:#fff;border-bottom:1px solid var(--border);padding:1.05rem 0 .95rem}
+.brand-row{display:flex;align-items:center;gap:.8rem}
+.brand-mark{width:2.45rem;height:2.45rem;border-radius:10px;background:var(--svc);color:#fff;font-weight:800;font-size:.95rem;display:grid;place-items:center;flex-shrink:0}
+.eyebrow{margin:0;font-size:.74rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--svc)}
+h1{margin:0;font-size:1.58rem;line-height:1.18;color:#191d26}
+.tagline{margin:.35rem 0 0;font-size:.96rem;color:#353d4f}
+.contact-bar{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.6rem}
+.contact-chip{background:#f5f6fa;border:1px solid var(--border);border-radius:8px;padding:.2rem .6rem;font-size:.84rem}
+.live{margin-top:.6rem;padding:.45rem .78rem;border-radius:9px;border:1px solid #d5dae6;border-left:5px solid #767f94;background:#f4f5f8;display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;font-size:.87rem}
+.live.open{border-left-color:#1f6838;background:#ebf6ee;border-color:#c6e3ce}
+.live.limited{border-left-color:#9a4f12;background:#fef6ec;border-color:#edd3b4}
+.live.closed,.live.unknown{border-left-color:#a8201a;background:#fdf2f2;border-color:#ebcbc9}
+.live-pill{font-size:.71rem;font-weight:800;letter-spacing:.04em;padding:.1rem .45rem;border-radius:4px;color:#fff;background:#5e6678}
+.live-pill.open{background:#1f6838}
+.live-pill.limited{background:#9a4f12}
+.live-pill.closed,.live-pill.unknown{background:#a8201a}
+.main-stack{padding:.95rem 1.25rem 2rem;display:grid;gap:.9rem}
+.info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem}
+.card{background:#fff;border:1px solid var(--border);border-radius:12px;padding:.95rem 1.1rem;box-shadow:0 1px 3px rgba(18,23,38,.04)}
+.assistant-card{border-top:4px solid var(--svc)}
+h2{margin:.1rem 0 .55rem;font-size:1.2rem;color:#191d26}
+h3{margin:.9rem 0 .35rem;font-size:.95rem;color:#353d4f}
+.sub,.service-notes{font-size:.89rem;color:#4f586b;margin:.35rem 0 0}
+.clean-list,.offer-list{margin:.35rem 0 0;padding-left:1.15rem;display:grid;gap:.32rem;font-size:.92rem}
+.muted-list{color:#464f62}
+.emergency-callout{margin:.75rem 0 0;padding:.5rem .7rem;background:#fdf2f2;border:1px solid #ebcbc9;border-radius:8px;font-size:.85rem;color:#7a1610}
+form#check-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:.75rem;margin-top:.85rem;align-items:end}
+label{display:grid;gap:.28rem;font-weight:600;font-size:.88rem}
+select,button{font:inherit;font-size:.9rem;padding:.45rem .65rem;border-radius:8px}
+select{border:1px solid #c7cede;background:#fff;width:100%}
+button{background:var(--svc);color:#fff;border:1px solid transparent;font-weight:600;cursor:pointer}
+button:hover{filter:brightness(.93)}
+.result-box{margin-top:.85rem;padding:.7rem .9rem;border-radius:9px;border:1px solid var(--border);border-left:4px solid #6b7385;background:#f8f9fc;font-size:.9rem}
+.result-box.likely_eligible{border-left-color:#1f6838;background:#ebf6ee;border-color:#c6e3ce}
+.result-box.need_more_information{border-left-color:#9a4f12;background:#fef6ec;border-color:#edd3b4}
+.result-box.not_eligible_here{border-left-color:#a8201a;background:#fdf2f2;border-color:#ebcbc9}
+.result-box p{margin:.22rem 0}
+.status{font-weight:800;text-transform:uppercase;font-size:.82rem;letter-spacing:.04em}
+.referral{font-weight:600}
+body .assistant{margin-top:0}
+body .assistant>h2{color:var(--svc)}
+body #agent-app{--ns-primary:#9a4f12;--ns-accent:#9a4f12;--ns-border:#d7dce8;--ns-msgbg:#f4f6fa}
+body #agent-app.ns-composed-app [data-ns-slot="chat"]{height:520px}
+.site-footer{border-top:1px solid var(--border);background:#fff;padding:1rem 0;font-size:.84rem;color:#525b6e}
+.footer-inner{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.7rem}
+.footer-links{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem}
+.footer-links a{color:var(--svc);font-family:ui-monospace,Consolas,monospace;font-size:.81rem;text-decoration:none}
+.footer-links a:hover{text-decoration:underline}
+@media(max-width:760px){.info-grid{grid-template-columns:1fr}}
 /* Assistant layout. Append to the site's stylesheet and set the colors to the site's palette. */
 .assistant { margin-top: 48px; }
 

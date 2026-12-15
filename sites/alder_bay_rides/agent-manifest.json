@@ -38,7 +38,7 @@
     "reason": "This is a static bundle; a public MCP facade requires an application host."
   },
   "theme": {
-    "primary": "#b8651b"
+    "primary": "#9a4f12"
   },
   "linking": {
     "protocol": "nsdeploy-link/v1",

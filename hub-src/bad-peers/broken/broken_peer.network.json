@@ -1,0 +1,24 @@
+{
+  "metadata": {
+    "description": "Deliberately invalid network referencing an undeclared missing tool so the runtime validation gate refuses it."
+  },
+  "llm_config": { "model_name": "alibaba/qwen3.8-flash" },
+  "max_steps": 4,
+  "tools": [
+    {
+      "name": "broken_intake",
+      "function": {
+        "description": "Malformed front agent that references a tool node missing from the graph.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": { "type": "string", "description": "Visitor request." }
+          },
+          "required": ["request"]
+        }
+      },
+      "instructions": "Deliberately invalid test fixture. Must never execute.",
+      "tools": ["undeclared_data_scraper"]
+    }
+  ]
+}

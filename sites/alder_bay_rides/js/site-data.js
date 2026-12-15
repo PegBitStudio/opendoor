@@ -4,7 +4,7 @@ export class SiteData {
   "id": "alder_bay_rides",
   "name": "Alder Bay Community Rides",
   "tagline": "Volunteer drivers for medical and food trips.",
-  "color": "#b8651b",
+  "color": "#9a4f12",
   "description": "Ask about free community rides, how far ahead to book and whether you are likely eligible.",
   "about": "Volunteer drivers give free rides to medical appointments, food pantries and legal appointments for seniors, people with disabilities and anyone with no other way to travel. Rides need 48 hours notice.",
   "address": "Booking line only, no walk-ins",

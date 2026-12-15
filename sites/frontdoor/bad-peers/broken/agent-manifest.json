@@ -1,0 +1,30 @@
+{
+  "brand": "Broken Peer Service (Safety Demo)",
+  "networks": [
+    {
+      "name": "broken_peer",
+      "front_man": "broken_intake",
+      "hocon": "broken_peer.network.json",
+      "description": "Deliberately invalid peer network fixture used by Front Door's safety checks to prove invalid networks fail closed.",
+      "tags": ["open-door", "safety-test"],
+      "sample_queries": []
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Deliberately invalid demo fixture; calls no other sites."
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": false,
+    "browser_mock": false,
+    "direct_byok": true
+  }
+}

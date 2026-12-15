@@ -60,7 +60,7 @@ function buildForm() {
   }
   const button = document.createElement("button");
   button.type = "submit";
-  button.textContent = "Check";
+  button.textContent = "Check likely fit";
   form.append(button);
   form.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -71,6 +71,7 @@ function buildForm() {
     }
     const result = App.page.checkEligibility(answers);
     out.replaceChildren();
+    out.className = "result-box " + result.status;
     const title = document.createElement("p");
     title.className = "status";
     title.textContent = result.status.replaceAll("_", " ");
@@ -82,6 +83,7 @@ function buildForm() {
     }
     if (result.referral) {
       const p = document.createElement("p");
+      p.className = "referral";
       p.textContent = result.referral;
       out.append(p);
     }
@@ -94,7 +96,13 @@ async function buildStatus() {
     return;
   }
   const status = await Status.load();
-  box.textContent = "Right now: " + status.state + (status.note ? ". " + status.note : "") + " (" + status.advice + ")";
+  box.replaceChildren();
+  const badge = document.createElement("span");
+  badge.className = "live-pill " + status.state;
+  badge.textContent = status.state.toUpperCase();
+  const text = document.createElement("span");
+  text.textContent = (status.note ? status.note + " " : "") + "(" + status.advice + ")";
+  box.append(badge, text);
   box.className = "live " + status.state;
 }
 
@@ -103,23 +111,37 @@ function buildFacts() {
   const hours = document.querySelector("#hours");
   const offers = document.querySelector("#offerings");
   const bring = document.querySelector("#bring");
+  const cannot = document.querySelector("#cannot");
   if (!hours) {
     return;
   }
   for (const h of s.hours) {
     const li = document.createElement("li");
-    li.textContent = h.day + ": " + h.open;
+    const day = document.createElement("strong");
+    day.textContent = h.day + ": ";
+    li.append(day, document.createTextNode(h.open));
     hours.append(li);
   }
   for (const o of s.offerings) {
     const li = document.createElement("li");
-    li.textContent = o.name + ". " + o.detail;
+    const name = document.createElement("strong");
+    name.textContent = o.name;
+    const detail = document.createElement("span");
+    detail.textContent = " — " + o.detail;
+    li.append(name, detail);
     offers.append(li);
   }
   for (const b of s.bring) {
     const li = document.createElement("li");
     li.textContent = b;
     bring.append(li);
+  }
+  if (cannot) {
+    for (const c of s.cannot) {
+      const li = document.createElement("li");
+      li.textContent = c;
+      cannot.append(li);
+    }
   }
 }
 

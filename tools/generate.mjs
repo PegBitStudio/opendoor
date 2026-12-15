@@ -202,7 +202,7 @@ function buildForm() {
   }
   const button = document.createElement("button");
   button.type = "submit";
-  button.textContent = "Check";
+  button.textContent = "Check likely fit";
   form.append(button);
   form.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -213,6 +213,7 @@ function buildForm() {
     }
     const result = App.page.checkEligibility(answers);
     out.replaceChildren();
+    out.className = "result-box " + result.status;
     const title = document.createElement("p");
     title.className = "status";
     title.textContent = result.status.replaceAll("_", " ");
@@ -224,6 +225,7 @@ function buildForm() {
     }
     if (result.referral) {
       const p = document.createElement("p");
+      p.className = "referral";
       p.textContent = result.referral;
       out.append(p);
     }
@@ -236,7 +238,13 @@ async function buildStatus() {
     return;
   }
   const status = await Status.load();
-  box.textContent = "Right now: " + status.state + (status.note ? ". " + status.note : "") + " (" + status.advice + ")";
+  box.replaceChildren();
+  const badge = document.createElement("span");
+  badge.className = "live-pill " + status.state;
+  badge.textContent = status.state.toUpperCase();
+  const text = document.createElement("span");
+  text.textContent = (status.note ? status.note + " " : "") + "(" + status.advice + ")";
+  box.append(badge, text);
   box.className = "live " + status.state;
 }
 
@@ -245,23 +253,37 @@ function buildFacts() {
   const hours = document.querySelector("#hours");
   const offers = document.querySelector("#offerings");
   const bring = document.querySelector("#bring");
+  const cannot = document.querySelector("#cannot");
   if (!hours) {
     return;
   }
   for (const h of s.hours) {
     const li = document.createElement("li");
-    li.textContent = h.day + ": " + h.open;
+    const day = document.createElement("strong");
+    day.textContent = h.day + ": ";
+    li.append(day, document.createTextNode(h.open));
     hours.append(li);
   }
   for (const o of s.offerings) {
     const li = document.createElement("li");
-    li.textContent = o.name + ". " + o.detail;
+    const name = document.createElement("strong");
+    name.textContent = o.name;
+    const detail = document.createElement("span");
+    detail.textContent = " — " + o.detail;
+    li.append(name, detail);
     offers.append(li);
   }
   for (const b of s.bring) {
     const li = document.createElement("li");
     li.textContent = b;
     bring.append(li);
+  }
+  if (cannot) {
+    for (const c of s.cannot) {
+      const li = document.createElement("li");
+      li.textContent = c;
+      cannot.append(li);
+    }
   }
 }
 
@@ -519,32 +541,110 @@ function manifest(service) {
 }
 
 /** Build the page. */
-function indexHtml(service, assistantSection) {
+function indexHtml(service, assistantSection, hub) {
+  const initials = service.name
+    .split(/\s+/)
+    .filter((w) => /^[A-Za-z]/.test(w))
+    .slice(-2)
+    .map((w) => w[0].toUpperCase())
+    .join("");
+  const emergencyBanner = service.emergencyNote
+    ? `<p class="emergency-callout"><strong>Emergency note:</strong> ${service.emergencyNote}</p>`
+    : "";
   return `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${service.name} - Alder Bay (demo)</title>
+  <title>${service.name} — Alder Bay Community Service (Demo)</title>
   <link rel="stylesheet" href="styles.css">
   <script type="module" src="script.js"></script>
   <script type="module" src="site.js"></script>
 </head>
 <body>
-  <p class="demo-banner">Demo site in the fictional town of Alder Bay. Not a real service.</p>
-  <header><h1>${service.name}</h1><p>${service.tagline}</p></header>
-  <main>
-    <section><h2>About</h2><p>${service.about}</p>
-      <p id="contact">${service.address} &middot; ${service.phone}</p>
-      <p id="live-status" role="status">Checking status...</p></section>
-    <section><h2>Hours</h2><ul id="hours"></ul></section>
-    <section><h2>What we offer</h2><ul id="offerings"></ul></section>
-    <section><h2>What to bring</h2><ul id="bring"></ul></section>
-    <section><h2>Check if this fits you</h2>
-      <p>Every question is optional. Nothing you choose here is saved or sent anywhere.</p>
-      <form id="check-form"></form><div id="check-result" role="status"></div></section>
+  <div class="demo-banner" role="note">
+    <div class="container demo-inner">
+      <div class="demo-left">
+        <span class="demo-pill">Demo</span>
+        <span>Independent community site in fictional <strong>Alder Bay</strong>. Not a real service.</span>
+      </div>
+      <a class="hub-link" href="${hub}">&larr; Open Front Door (multi-service private guide)</a>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="container">
+      <div class="brand-row">
+        <div class="brand-mark" aria-hidden="true">${initials}</div>
+        <div>
+          <p class="eyebrow">Alder Bay Independent Agentic Website</p>
+          <h1>${service.name}</h1>
+        </div>
+      </div>
+      <p class="tagline">${service.tagline}</p>
+      <div id="contact" class="contact-bar">
+        <span class="contact-chip"><strong>Location:</strong> ${service.address}</span>
+        <span class="contact-chip"><strong>Phone:</strong> ${service.phone}</span>
+      </div>
+      <div id="live-status" class="live" role="status">Checking live status...</div>
+    </div>
+  </header>
+
+  <main class="container main-stack">
+    <div class="info-grid">
+      <section class="card">
+        <h2>About &amp; hours</h2>
+        <p>${service.about}</p>
+        <h3>Opening hours</h3>
+        <ul id="hours" class="clean-list"></ul>
+      </section>
+
+      <section class="card">
+        <h2>What we offer</h2>
+        <ul id="offerings" class="offer-list"></ul>
+      </section>
+
+      <section class="card">
+        <h2>What to bring &amp; notes</h2>
+        <ul id="bring" class="clean-list"></ul>
+        <p class="service-notes">${service.notes}</p>
+      </section>
+
+      <section class="card">
+        <h2>What we cannot do</h2>
+        <ul id="cannot" class="clean-list muted-list"></ul>
+        ${emergencyBanner}
+      </section>
+    </div>
+
+    <section class="card check-card">
+      <div class="check-head">
+        <div>
+          <span class="eyebrow">Local Deterministic Rule Check</span>
+          <h2>Check if this service likely fits you</h2>
+          <p class="sub">Every question is optional. Answers stay in your browser tab—nothing is stored or sent to a server.</p>
+        </div>
+      </div>
+      <form id="check-form"></form>
+      <div id="check-result" role="status"></div>
+    </section>
+
+    <section class="card assistant-card">
 ${assistantSection}
+    </section>
   </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div><strong>${service.name}</strong> &middot; Shares read-only eligibility &amp; status bridges with Front Door.</div>
+      <div class="footer-links">
+        <span>Public artifacts:</span>
+        <a href="./agent-manifest.json">agent-manifest.json</a>
+        <a href="./${service.id}.network.json">${service.id}.network.json</a>
+        <a href="./status.json">status.json</a>
+      </div>
+    </div>
+  </footer>
 </body>
 </html>
 `;
@@ -563,20 +663,66 @@ function generate(file) {
     .replace(/<!--[\s\S]*?-->\s*/, "")
     .replace("Ask <Site name>", `Ask ${service.name}`)
     .replace("TODO: one sentence on what the assistant can do here.", "Ask about what we offer, our hours, and whether we are likely a fit. You choose what to share, and you can skip anything.");
-  write(path.join(out, "index.html"), indexHtml(service, section));
-  write(path.join(out, "styles.css"), `:root{--ns-primary:${service.color};--ns-accent:${service.color};--ns-bg:#fff;--ns-text:#1b1b1b}
-body{font-family:system-ui,sans-serif;max-width:46rem;margin:0 auto;padding:1rem;line-height:1.5;color:#1b1b1b}
-.demo-banner{background:#fff3cd;border:1px solid #e0c36a;padding:.4rem .8rem;border-radius:6px;font-size:.9rem}
-h1{color:${service.color}}
-form#check-form{display:grid;gap:.6rem}
-label{display:grid;gap:.2rem;font-weight:600}
-select,button{font:inherit;padding:.4rem}
-button{background:${service.color};color:#fff;border:0;border-radius:6px;cursor:pointer}
-.status{font-weight:700;text-transform:capitalize}
-.live{padding:.5rem .8rem;border-radius:6px;border-left:6px solid #888;background:#f4f4f4}
-.live.open{border-color:#2f6b3a;background:#eaf5ec}
-.live.limited{border-color:#b8651b;background:#fdf1e3}
-.live.closed,.live.unknown{border-color:#b3261e;background:#fbeaea}
+  write(path.join(out, "index.html"), indexHtml(service, section, hubOrigin));
+  write(path.join(out, "styles.css"), `:root{--svc:${service.color};--ns-primary:${service.color};--ns-accent:${service.color};--ns-bg:#fff;--ns-text:#191d26;--border:#dde1ec;--canvas:#f6f7fa}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;background:var(--canvas);color:#191d26;line-height:1.55;-webkit-font-smoothing:antialiased}
+.container{max-width:64rem;margin:0 auto;padding:0 1.25rem}
+.demo-banner{background:#fff8e1;border-bottom:1px solid #ead18b;color:#4f3b06;font-size:.87rem;padding:.45rem 0}
+.demo-inner{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.6rem}
+.demo-left{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
+.demo-pill{background:#8a6100;color:#fff;font-size:.71rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:.1rem .46rem;border-radius:999px}
+.hub-link{color:#2b2978;font-weight:700;text-decoration:none;background:#fff;border:1px solid #d8c68e;padding:.18rem .6rem;border-radius:6px;font-size:.83rem}
+.hub-link:hover{text-decoration:underline}
+.site-header{background:#fff;border-bottom:1px solid var(--border);padding:1.05rem 0 .95rem}
+.brand-row{display:flex;align-items:center;gap:.8rem}
+.brand-mark{width:2.45rem;height:2.45rem;border-radius:10px;background:var(--svc);color:#fff;font-weight:800;font-size:.95rem;display:grid;place-items:center;flex-shrink:0}
+.eyebrow{margin:0;font-size:.74rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--svc)}
+h1{margin:0;font-size:1.58rem;line-height:1.18;color:#191d26}
+.tagline{margin:.35rem 0 0;font-size:.96rem;color:#353d4f}
+.contact-bar{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.6rem}
+.contact-chip{background:#f5f6fa;border:1px solid var(--border);border-radius:8px;padding:.2rem .6rem;font-size:.84rem}
+.live{margin-top:.6rem;padding:.45rem .78rem;border-radius:9px;border:1px solid #d5dae6;border-left:5px solid #767f94;background:#f4f5f8;display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;font-size:.87rem}
+.live.open{border-left-color:#1f6838;background:#ebf6ee;border-color:#c6e3ce}
+.live.limited{border-left-color:#9a4f12;background:#fef6ec;border-color:#edd3b4}
+.live.closed,.live.unknown{border-left-color:#a8201a;background:#fdf2f2;border-color:#ebcbc9}
+.live-pill{font-size:.71rem;font-weight:800;letter-spacing:.04em;padding:.1rem .45rem;border-radius:4px;color:#fff;background:#5e6678}
+.live-pill.open{background:#1f6838}
+.live-pill.limited{background:#9a4f12}
+.live-pill.closed,.live-pill.unknown{background:#a8201a}
+.main-stack{padding:.95rem 1.25rem 2rem;display:grid;gap:.9rem}
+.info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem}
+.card{background:#fff;border:1px solid var(--border);border-radius:12px;padding:.95rem 1.1rem;box-shadow:0 1px 3px rgba(18,23,38,.04)}
+.assistant-card{border-top:4px solid var(--svc)}
+h2{margin:.1rem 0 .55rem;font-size:1.2rem;color:#191d26}
+h3{margin:.9rem 0 .35rem;font-size:.95rem;color:#353d4f}
+.sub,.service-notes{font-size:.89rem;color:#4f586b;margin:.35rem 0 0}
+.clean-list,.offer-list{margin:.35rem 0 0;padding-left:1.15rem;display:grid;gap:.32rem;font-size:.92rem}
+.muted-list{color:#464f62}
+.emergency-callout{margin:.75rem 0 0;padding:.5rem .7rem;background:#fdf2f2;border:1px solid #ebcbc9;border-radius:8px;font-size:.85rem;color:#7a1610}
+form#check-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:.75rem;margin-top:.85rem;align-items:end}
+label{display:grid;gap:.28rem;font-weight:600;font-size:.88rem}
+select,button{font:inherit;font-size:.9rem;padding:.45rem .65rem;border-radius:8px}
+select{border:1px solid #c7cede;background:#fff;width:100%}
+button{background:var(--svc);color:#fff;border:1px solid transparent;font-weight:600;cursor:pointer}
+button:hover{filter:brightness(.93)}
+.result-box{margin-top:.85rem;padding:.7rem .9rem;border-radius:9px;border:1px solid var(--border);border-left:4px solid #6b7385;background:#f8f9fc;font-size:.9rem}
+.result-box.likely_eligible{border-left-color:#1f6838;background:#ebf6ee;border-color:#c6e3ce}
+.result-box.need_more_information{border-left-color:#9a4f12;background:#fef6ec;border-color:#edd3b4}
+.result-box.not_eligible_here{border-left-color:#a8201a;background:#fdf2f2;border-color:#ebcbc9}
+.result-box p{margin:.22rem 0}
+.status{font-weight:800;text-transform:uppercase;font-size:.82rem;letter-spacing:.04em}
+.referral{font-weight:600}
+body .assistant{margin-top:0}
+body .assistant>h2{color:var(--svc)}
+body #agent-app{--ns-primary:${service.color};--ns-accent:${service.color};--ns-border:#d7dce8;--ns-msgbg:#f4f6fa}
+body #agent-app.ns-composed-app [data-ns-slot="chat"]{height:520px}
+.site-footer{border-top:1px solid var(--border);background:#fff;padding:1rem 0;font-size:.84rem;color:#525b6e}
+.footer-inner{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.7rem}
+.footer-links{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem}
+.footer-links a{color:var(--svc);font-family:ui-monospace,Consolas,monospace;font-size:.81rem;text-decoration:none}
+.footer-links a:hover{text-decoration:underline}
+@media(max-width:760px){.info-grid{grid-template-columns:1fr}}
 ${fs.readFileSync(path.join(tpl, "assistant.css"), "utf8")}
 `);
   write(path.join(out, "js", "site-data.js"), `// This service's facts and eligibility rules. Edit services/${path.basename(file)}, not this file.\nexport class SiteData {\n  static SERVICE = ${js(service)};\n}\n`);

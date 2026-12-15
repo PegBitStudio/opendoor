@@ -127,10 +127,80 @@ test("guard: accepts the host-only address the runtime really reports", async ()
   assert.equal(result.service.id, "alder_bay_food_bank");
 });
 
-test("guard: declines any origin that is not in the catalog", async () => {
+test("guard: declines any origin that is not in the catalog and records it as blocked", async () => {
   const { Guard } = await hub("guard.js");
-  const result = Guard.inspect({ peerOrigin: "https://evil.example", peerLabel: "Evil", requestText: "hello" });
+  const { Ledger } = await hub("ledger.js");
+  Ledger.clear();
+  const info = { peerOrigin: "https://evil.example", peerLabel: "Evil", requestText: "hello" };
+  const result = Guard.inspect(info);
   assert.equal(result.decision, "decline");
+  assert.equal(result.reason, "unlisted_origin");
+  Guard.record(info, result, "decline");
+  assert.equal(Ledger.entries().at(-1)?.kind, "blocked");
+});
+
+test("guard: catches short-value private facts like no insurance and low income without false positives", async () => {
+  const { Profile } = await hub("profile.js");
+  const { Guard } = await hub("guard.js");
+  Profile.clear();
+  Profile.set("insurance", "no");
+  Profile.set("income_band", "low");
+  Profile.set("area", "harbor");
+
+  const leaked = Guard.inspect({
+    peerOrigin: FOOD_ORIGIN,
+    peerLabel: "Food Bank",
+    requestText: "Harbor family with low income and no health insurance.",
+  });
+  assert.equal(leaked.decision, "decline");
+  assert.deepEqual(leaked.blocked.sort(), ["income_band", "insurance"]);
+
+  const ordinaryWords = Guard.inspect({
+    peerOrigin: FOOD_ORIGIN,
+    peerLabel: "Food Bank",
+    requestText: "Harbor family of 3, no special dietary notes below.",
+  });
+  assert.equal(ordinaryWords.decision, "allow");
+});
+
+test("safety checks: all 5 spec refusal checks fail closed with visible errors and ledger entries", async () => {
+  const { Safety } = await site("frontdoor", "safety.js");
+  const { Ledger } = await site("frontdoor", "ledger.js");
+  Ledger.clear();
+
+  const origin = "https://opendoor-frontdoor.vercel.app";
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const parsed = new URL(String(url));
+    if (parsed.origin !== origin) {
+      throw new Error(`Unexpected external network request in safety check: ${url}`);
+    }
+    const localFile = path.join(ROOT, "sites", "frontdoor", ...parsed.pathname.split("/").filter(Boolean));
+    if (!fs.existsSync(localFile)) {
+      return new Response("Not found", { status: 404 });
+    }
+    const body = fs.readFileSync(localFile, "utf8");
+    return new Response(body, { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+
+  try {
+    const reports = await Safety.runAll(origin);
+    assert.equal(reports.length, 5);
+    for (const r of reports) {
+      assert.equal(r.refused, true, `${r.id} should be refused: ${JSON.stringify(r)}`);
+      assert.ok(r.runtimeError && r.runtimeError.length > 10, `${r.id} should expose a visible error`);
+    }
+    assert.match(reports.find((r) => r.id === "denied_origin").runtimeError, /allowed_peers/);
+    assert.match(reports.find((r) => r.id === "invalid_network").runtimeError, /undeclared_data_scraper/);
+    assert.match(reports.find((r) => r.id === "composition_cycle").runtimeError, /composition cycle/i);
+    assert.match(reports.find((r) => r.id === "over_budget").runtimeError, /limit of 4 third-party calls/);
+    assert.match(reports.find((r) => r.id === "private_leak").runtimeError, /immigration_status/);
+
+    const blockedEntries = Ledger.entries().filter((e) => e.kind === "blocked");
+    assert.equal(blockedEntries.length, 5);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 test("published files: every service has two or more agents and a matching front agent", () => {

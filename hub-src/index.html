@@ -3,36 +3,114 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Front Door - Open Door (demo)</title>
+  <title>Front Door — Open Door (Alder Bay Community Guide)</title>
   <link rel="stylesheet" href="styles.css">
   <script type="module" src="script.js"></script>
   <script type="module" src="site.js"></script>
 </head>
 <body>
-  <p class="demo-banner">Demo in the fictional town of Alder Bay. The services are not real. Nothing here is advice.</p>
-  <header>
-    <h1>Front Door</h1>
-    <p>Tell your situation once. Your own browser asks the services for you. You choose what each one may see, and you can see what left.</p>
+  <div class="demo-banner" role="note">
+    <div class="container demo-banner-inner">
+      <span class="demo-pill">Demo</span>
+      <span>Fictional town of <strong>Alder Bay</strong>. These community services are not real and nothing here is medical, legal, or immigration advice.</span>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="container">
+      <div class="brand-row">
+        <div class="brand-mark" aria-hidden="true">OD</div>
+        <div>
+          <p class="eyebrow">Open Door &middot; Browser-Local Help Guide</p>
+          <h1>Front Door</h1>
+        </div>
+      </div>
+      <p class="lead">Describe your situation once. Your own browser asks independent Alder Bay community services for help and builds a plain-language action plan—while keeping private facts on your device unless you allow a specific field.</p>
+
+      <ul class="trust-pills" aria-label="Privacy guarantees">
+        <li><strong>Runs in your browser</strong> — no central server stores your profile</li>
+        <li><strong>Private facts off by default</strong> — per-service permission switches</li>
+        <li><strong>Consent before contact</strong> — every request logged below</li>
+      </ul>
+
+      <nav class="service-strip" aria-label="Independent Alder Bay service websites">
+        <span class="strip-label">Connected independent sites:</span>
+        <div id="service-links" class="service-links"></div>
+      </nav>
+    </div>
   </header>
-  <main>
-    <section id="assistant-first">
+
+  <main class="container main-stack">
+    <section id="assistant-first" class="card card-featured">
 __ASSISTANT__
     </section>
-    <section>
-      <h2>About you <small>(stays on this device)</small></h2>
-      <p>Everything is optional. This is saved only in your browser.</p>
-      <div id="profile" class="grid"></div>
-      <button id="erase" type="button">Erase everything on this device</button>
-    </section>
-    <section>
-      <h2>Who can see what</h2>
-      <p>A service only ever sees a fact if it asks for it and the box is ticked. Private facts start switched off.</p>
-      <div id="matrix" class="grid"></div>
-    </section>
-    <section>
-      <h2>What left my browser</h2>
-      <div id="ledger" role="log" aria-live="polite"></div>
-    </section>
+
+    <div class="two-col">
+      <section class="card" aria-labelledby="profile-heading">
+        <div class="section-head">
+          <div>
+            <span class="step-tag">1 &middot; Local Profile</span>
+            <h2 id="profile-heading">About you <small>(stays on this device)</small></h2>
+          </div>
+        </div>
+        <p class="section-sub">Every field is optional and stored only in this browser's local storage. Saving a fact here does <strong>not</strong> share it.</p>
+        <div id="profile" class="profile-grid"></div>
+        <div class="action-row">
+          <button id="fill-sample" type="button" class="btn-secondary">Fill sample household (stays local)</button>
+          <button id="erase" type="button" class="btn-danger-outline">Erase everything on this device</button>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="matrix-heading">
+        <div class="section-head">
+          <div>
+            <span class="step-tag">2 &middot; Per-Service Permissions</span>
+            <h2 id="matrix-heading">Who can see what</h2>
+          </div>
+        </div>
+        <p class="section-sub">A service only ever receives a fact if that service asks for it <strong>and</strong> its box is ticked below. Private facts start switched off.</p>
+        <div id="matrix" class="matrix-grid"></div>
+      </section>
+    </div>
+
+    <div class="two-col">
+      <section class="card" aria-labelledby="ledger-heading">
+        <div class="section-head">
+          <div>
+            <span class="step-tag">3 &middot; Disclosure Log</span>
+            <h2 id="ledger-heading">What left my browser</h2>
+          </div>
+        </div>
+        <p class="section-sub">Every approved, declined, or blocked contact is recorded here for this tab session—showing field names only, never private values.</p>
+        <div id="ledger" class="ledger-list" role="log" aria-live="polite"></div>
+      </section>
+
+      <section id="safety-section" class="card" aria-labelledby="safety-heading">
+        <div class="section-head">
+          <div>
+            <span class="step-tag">4 &middot; Fail-Closed Guardrails</span>
+            <h2 id="safety-heading">Safety &amp; refusal checks</h2>
+          </div>
+        </div>
+        <p class="section-sub">Test Front Door's browser runtime and disclosure guard against unlisted origins, broken networks, circular loops, runaway budgets, and private-fact leaks (no API key required).</p>
+        <div id="safety-controls" class="safety-buttons"></div>
+        <div id="safety-results" class="safety-results" role="region" aria-live="polite" aria-label="Safety check results"></div>
+      </section>
+    </div>
   </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>Open Door (Front Door)</strong> &middot; Conforming Open Agentic Web site running client-side in your browser.
+      </div>
+      <div class="footer-links">
+        <span>Public spec artifacts:</span>
+        <a href="./agent-manifest.json">agent-manifest.json</a>
+        <a href="./front_door.network.json">front_door.network.json</a>
+        <a href="./links.json">links.json</a>
+      </div>
+    </div>
+  </footer>
 </body>
 </html>

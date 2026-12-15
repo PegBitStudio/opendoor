@@ -3,24 +3,80 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Alder Bay Community Rides - Alder Bay (demo)</title>
+  <title>Alder Bay Community Rides — Alder Bay Community Service (Demo)</title>
   <link rel="stylesheet" href="styles.css">
   <script type="module" src="script.js"></script>
   <script type="module" src="site.js"></script>
 </head>
 <body>
-  <p class="demo-banner">Demo site in the fictional town of Alder Bay. Not a real service.</p>
-  <header><h1>Alder Bay Community Rides</h1><p>Volunteer drivers for medical and food trips.</p></header>
-  <main>
-    <section><h2>About</h2><p>Volunteer drivers give free rides to medical appointments, food pantries and legal appointments for seniors, people with disabilities and anyone with no other way to travel. Rides need 48 hours notice.</p>
-      <p id="contact">Booking line only, no walk-ins &middot; 555-0199</p>
-      <p id="live-status" role="status">Checking status...</p></section>
-    <section><h2>Hours</h2><ul id="hours"></ul></section>
-    <section><h2>What we offer</h2><ul id="offerings"></ul></section>
-    <section><h2>What to bring</h2><ul id="bring"></ul></section>
-    <section><h2>Check if this fits you</h2>
-      <p>Every question is optional. Nothing you choose here is saved or sent anywhere.</p>
-      <form id="check-form"></form><div id="check-result" role="status"></div></section>
+  <div class="demo-banner" role="note">
+    <div class="container demo-inner">
+      <div class="demo-left">
+        <span class="demo-pill">Demo</span>
+        <span>Independent community site in fictional <strong>Alder Bay</strong>. Not a real service.</span>
+      </div>
+      <a class="hub-link" href="https://opendoor-frontdoor.vercel.app">&larr; Open Front Door (multi-service private guide)</a>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="container">
+      <div class="brand-row">
+        <div class="brand-mark" aria-hidden="true">CR</div>
+        <div>
+          <p class="eyebrow">Alder Bay Independent Agentic Website</p>
+          <h1>Alder Bay Community Rides</h1>
+        </div>
+      </div>
+      <p class="tagline">Volunteer drivers for medical and food trips.</p>
+      <div id="contact" class="contact-bar">
+        <span class="contact-chip"><strong>Location:</strong> Booking line only, no walk-ins</span>
+        <span class="contact-chip"><strong>Phone:</strong> 555-0199</span>
+      </div>
+      <div id="live-status" class="live" role="status">Checking live status...</div>
+    </div>
+  </header>
+
+  <main class="container main-stack">
+    <div class="info-grid">
+      <section class="card">
+        <h2>About &amp; hours</h2>
+        <p>Volunteer drivers give free rides to medical appointments, food pantries and legal appointments for seniors, people with disabilities and anyone with no other way to travel. Rides need 48 hours notice.</p>
+        <h3>Opening hours</h3>
+        <ul id="hours" class="clean-list"></ul>
+      </section>
+
+      <section class="card">
+        <h2>What we offer</h2>
+        <ul id="offerings" class="offer-list"></ul>
+      </section>
+
+      <section class="card">
+        <h2>What to bring &amp; notes</h2>
+        <ul id="bring" class="clean-list"></ul>
+        <p class="service-notes">Book at least 48 hours ahead, or 72 hours for the wheelchair van. A volunteer calls to confirm.</p>
+      </section>
+
+      <section class="card">
+        <h2>What we cannot do</h2>
+        <ul id="cannot" class="clean-list muted-list"></ul>
+        <p class="emergency-callout"><strong>Emergency note:</strong> For a medical emergency, tell them to call the local emergency number. This service cannot send an ambulance.</p>
+      </section>
+    </div>
+
+    <section class="card check-card">
+      <div class="check-head">
+        <div>
+          <span class="eyebrow">Local Deterministic Rule Check</span>
+          <h2>Check if this service likely fits you</h2>
+          <p class="sub">Every question is optional. Answers stay in your browser tab—nothing is stored or sent to a server.</p>
+        </div>
+      </div>
+      <form id="check-form"></form>
+      <div id="check-result" role="status"></div>
+    </section>
+
+    <section class="card assistant-card">
 <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
   <h2 id="assistant-heading">Ask Alder Bay Community Rides</h2>
   <p>Ask about what we offer, our hours, and whether we are likely a fit. You choose what to share, and you can skip anything.</p>
@@ -36,6 +92,19 @@
   </div>
 </section>
 
+    </section>
   </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div><strong>Alder Bay Community Rides</strong> &middot; Shares read-only eligibility &amp; status bridges with Front Door.</div>
+      <div class="footer-links">
+        <span>Public artifacts:</span>
+        <a href="./agent-manifest.json">agent-manifest.json</a>
+        <a href="./alder_bay_rides.network.json">alder_bay_rides.network.json</a>
+        <a href="./status.json">status.json</a>
+      </div>
+    </div>
+  </footer>
 </body>
 </html>
