@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Alder Bay Legal Aid - Alder Bay (demo)</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="script.js"></script>
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <p class="demo-banner">Demo site in the fictional town of Alder Bay. Not a real service.</p>
+  <header><h1>Alder Bay Legal Aid</h1><p>Free legal help for people on low incomes.</p></header>
+  <main>
+    <section><h2>About</h2><p>Free legal advice and help on housing, work, benefits and family problems for people on a low income. A separate referral desk handles immigration questions on Tuesdays.</p>
+      <p id="contact">7 Court Row, Alder Bay &middot; 555-0188</p>
+      <p id="live-status" role="status">Checking status...</p></section>
+    <section><h2>Hours</h2><ul id="hours"></ul></section>
+    <section><h2>What we offer</h2><ul id="offerings"></ul></section>
+    <section><h2>What to bring</h2><ul id="bring"></ul></section>
+    <section><h2>Check if this fits you</h2>
+      <p>Every question is optional. Nothing you choose here is saved or sent anywhere.</p>
+      <form id="check-form"></form><div id="check-result" role="status"></div></section>
+<section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+  <h2 id="assistant-heading">Ask Alder Bay Legal Aid</h2>
+  <p>Ask about what we offer, our hours, and whether we are likely a fit. You choose what to share, and you can skip anything.</p>
+  <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that cannot be undone before it happens.</p>
+  <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+  <div id="agent-app">
+    <div data-ns-slot="header"></div>
+    <div class="assistant-panels">
+      <div data-ns-slot="chat"></div>
+      <div data-ns-slot="agents"></div>
+    </div>
+    <div data-ns-slot="settings"></div>
+  </div>
+</section>
+
+  </main>
+</body>
+</html>

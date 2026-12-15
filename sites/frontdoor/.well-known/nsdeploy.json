@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "front_door",
+      "front_man": "front_door_guide",
+      "aliases": [
+        "front_door",
+        "front_door_guide"
+      ],
+      "url": "front_door"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

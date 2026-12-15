@@ -1,0 +1,78 @@
+{
+  "brand": "Harbor Walk-In Clinic Assistant",
+  "networks": [
+    {
+      "name": "alder_bay_clinic",
+      "front_man": "alder_bay_clinic_assistant",
+      "hocon": "./alder_bay_clinic.network.json",
+      "description": "Ask about walk-in hours, sliding-scale fees and what to bring to the Harbor Walk-In Clinic.",
+      "tags": [
+        "agentified-website",
+        "open-door",
+        "community-service"
+      ],
+      "sample_queries": [
+        "I have no insurance. Can I still be seen?",
+        "Do you offer mental health support for a teenager?",
+        "What are your hours on Saturday?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://32swjpn4adzb3c3zlnja76inn40qpwlx.lambda-url.us-east-1.on.aws/v1",
+    "publisher_funded": true,
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "This service calls no other sites."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "alder_bay_clinic",
+    "front_man": "alder_bay_clinic_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#8a2b4a"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "alder_bay_clinic",
+        "front_man": "alder_bay_clinic_assistant",
+        "aliases": [
+          "alder_bay_clinic",
+          "alder_bay_clinic_assistant"
+        ],
+        "url": "alder_bay_clinic"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_service_state",
+      "check_eligibility"
+    ]
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "alder_bay_rides",
+      "front_man": "alder_bay_rides_assistant",
+      "aliases": [
+        "alder_bay_rides",
+        "alder_bay_rides_assistant"
+      ],
+      "url": "alder_bay_rides"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

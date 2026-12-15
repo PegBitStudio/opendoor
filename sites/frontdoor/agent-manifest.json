@@ -1,0 +1,84 @@
+{
+  "brand": "Front Door",
+  "networks": [
+    {
+      "name": "front_door",
+      "front_man": "front_door_guide",
+      "hocon": "./front_door.network.json",
+      "description": "Tell Front Door your situation once. It asks Alder Bay services for you and builds a plain-language plan. You decide which facts each service may see.",
+      "tags": [
+        "agentified-website",
+        "open-door",
+        "privacy"
+      ],
+      "sample_queries": [
+        "I live in the harbor area with 3 people and we are short on food. What can I do this week?",
+        "I have no insurance and need a checkup. Where can I go, and how do I get there without a car?",
+        "I got an eviction notice. Who can help for free?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://32swjpn4adzb3c3zlnja76inn40qpwlx.lambda-url.us-east-1.on.aws/v1",
+    "publisher_funded": true,
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "https://opendoor-foodbank.netlify.app",
+    "https://opendoor-clinic.netlify.app",
+    "https://opendoor-legalaid.netlify.app",
+    "https://opendoor-rides.netlify.app"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the four Alder Bay services in allowed_peers, after the visitor approves each contact."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "front_door",
+    "front_man": "front_door_guide",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#3b3a8f"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "front_door",
+        "front_man": "front_door_guide",
+        "aliases": [
+          "front_door",
+          "front_door_guide"
+        ],
+        "url": "front_door"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "list_services",
+      "get_shareable_facts",
+      "save_fact"
+    ]
+  }
+}

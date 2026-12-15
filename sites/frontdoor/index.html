@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Front Door - Open Door (demo)</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="script.js"></script>
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <p class="demo-banner">Demo in the fictional town of Alder Bay. The services are not real. Nothing here is advice.</p>
+  <header>
+    <h1>Front Door</h1>
+    <p>Tell your situation once. Your own browser asks the services for you. You choose what each one may see, and you can see what left.</p>
+  </header>
+  <main>
+    <section id="assistant-first">
+<section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+  <h2 id="assistant-heading">Ask Front Door</h2>
+  <p>Describe your situation. Front Door asks the services for you and writes a short plan. It asks your OK before it contacts each one.</p>
+  <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that cannot be undone before it happens.</p>
+  <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+  <div id="agent-app">
+    <div data-ns-slot="header"></div>
+    <div class="assistant-panels">
+      <div data-ns-slot="chat"></div>
+      <div data-ns-slot="agents"></div>
+    </div>
+    <div data-ns-slot="settings"></div>
+  </div>
+</section>
+
+    </section>
+    <section>
+      <h2>About you <small>(stays on this device)</small></h2>
+      <p>Everything is optional. This is saved only in your browser.</p>
+      <div id="profile" class="grid"></div>
+      <button id="erase" type="button">Erase everything on this device</button>
+    </section>
+    <section>
+      <h2>Who can see what</h2>
+      <p>A service only ever sees a fact if it asks for it and the box is ticked. Private facts start switched off.</p>
+      <div id="matrix" class="grid"></div>
+    </section>
+    <section>
+      <h2>What left my browser</h2>
+      <div id="ledger" role="log" aria-live="polite"></div>
+    </section>
+  </main>
+</body>
+</html>

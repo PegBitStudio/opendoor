@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "alder_bay_food_bank",
+      "front_man": "alder_bay_food_bank_assistant",
+      "aliases": [
+        "alder_bay_food_bank",
+        "alder_bay_food_bank_assistant"
+      ],
+      "url": "alder_bay_food_bank"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

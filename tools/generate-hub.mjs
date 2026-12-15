@@ -1,0 +1,71 @@
+// Assembles the Front Door hub: hub-src/ + the organizers' runtime and mount script,
+// with the disclosure guard wired into the consent card. Output: sites/frontdoor/.
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const SKILL = path.resolve(ROOT, "..", "starter", "skills", "agentify-website");
+const SRC = path.join(ROOT, "hub-src");
+const OUT = path.join(ROOT, "sites", "frontdoor");
+
+fs.rmSync(OUT, { recursive: true, force: true });
+fs.cpSync(SRC, OUT, { recursive: true });
+fs.cpSync(path.join(SKILL, "runtime"), path.join(OUT, "runtime"), { recursive: true });
+const tpl = path.join(SKILL, "templates");
+
+// Page: put the assistant section in.
+const section = fs.readFileSync(path.join(tpl, "assistant-section.html"), "utf8")
+  .replace(/<!--[\s\S]*?-->\s*/, "")
+  .replace("Ask <Site name>", "Ask Front Door")
+  .replace("TODO: one sentence on what the assistant can do here.", "Describe your situation. Front Door asks the services for you and writes a short plan. It asks your OK before it contacts each one.");
+const indexFile = path.join(OUT, "index.html");
+fs.writeFileSync(indexFile, fs.readFileSync(indexFile, "utf8").replace("__ASSISTANT__", section));
+
+// Styles: add the assistant's stylesheet.
+const cssFile = path.join(OUT, "styles.css");
+fs.writeFileSync(cssFile, fs.readFileSync(cssFile, "utf8") + "\n" + fs.readFileSync(path.join(tpl, "assistant.css"), "utf8"));
+
+// Mount script: the starter's template, plus the guard on the consent card.
+let site = fs.readFileSync(path.join(tpl, "site.js"), "utf8").replaceAll("\r\n", "\n");
+const patches = [
+  [/import \{ App \} from "\.\/script\.js";\n/, 'import { Guard } from "./js/guard.js";\n'],
+  [/static GREETING = ".*?";/, 'static GREETING = "Hi. Tell me what is going on and I will ask the right Alder Bay services for you. I only share the facts you have allowed for each one, and I ask your OK before contacting any of them.";'],
+  [/static DIALOGS = \{[\s\S]*?\n  \};/, "static DIALOGS = {};"],
+  [
+    /static async consent\(info\) \{\n/,
+    `static async consent(info) {
+    // The disclosure guard: if the request mentions a fact the visitor has not allowed for
+    // this service, decline before the card is even shown, and record it.
+    const inspection = Guard.inspect(info);
+    if (inspection.decision === "decline") {
+      Guard.record(info, inspection, "decline");
+      return "decline";
+    }
+`,
+  ],
+  [
+    /AssistantMount\.keepFocusInChat\(\);\n    return decision;/,
+    `AssistantMount.keepFocusInChat();
+    Guard.record(info, inspection, decision);
+    // Never remember "always": every contact must pass the guard and show its card.
+    return decision === "always" ? "allow" : decision;`,
+  ],
+];
+for (const [pattern, replacement] of patches) {
+  if (!pattern.test(site)) {
+    throw new Error(`Template changed: could not patch ${pattern}`);
+  }
+  site = site.replace(pattern, replacement);
+}
+fs.writeFileSync(path.join(OUT, "site.js"), site);
+
+// Default AI: the capped proxy. Visitors who add their own key use byok_router instead.
+const config = JSON.parse(fs.readFileSync(path.join(ROOT, "config.json"), "utf8"));
+const manifestFile = path.join(OUT, "agent-manifest.json");
+const manifest = JSON.parse(fs.readFileSync(manifestFile, "utf8"));
+manifest.llm_router = { base_url: config.llmProxy, publisher_funded: true, mock: false, byok_router: config.byokRouter };
+fs.writeFileSync(manifestFile, JSON.stringify(manifest, null, 2) + "\n");
+
+fs.writeFileSync(path.join(OUT, "links.json"), JSON.stringify({ version: 1, networks: { front_door: {} } }, null, 2) + "\n");
+console.log("generated frontdoor");

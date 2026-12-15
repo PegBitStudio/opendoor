@@ -1,0 +1,78 @@
+{
+  "brand": "Alder Bay Food Bank Assistant",
+  "networks": [
+    {
+      "name": "alder_bay_food_bank",
+      "front_man": "alder_bay_food_bank_assistant",
+      "hocon": "./alder_bay_food_bank.network.json",
+      "description": "Ask about free groceries, pickup hours and whether the Alder Bay Food Bank is likely a fit for you.",
+      "tags": [
+        "agentified-website",
+        "open-door",
+        "community-service"
+      ],
+      "sample_queries": [
+        "When can I pick up groceries on a weekday evening?",
+        "I live in the harbor area with 4 people. Can I get a box?",
+        "Do you deliver?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://32swjpn4adzb3c3zlnja76inn40qpwlx.lambda-url.us-east-1.on.aws/v1",
+    "publisher_funded": true,
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "This service calls no other sites."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "alder_bay_food_bank",
+    "front_man": "alder_bay_food_bank_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#2f6b3a"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "alder_bay_food_bank",
+        "front_man": "alder_bay_food_bank_assistant",
+        "aliases": [
+          "alder_bay_food_bank",
+          "alder_bay_food_bank_assistant"
+        ],
+        "url": "alder_bay_food_bank"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_service_state",
+      "check_eligibility"
+    ]
+  }
+}

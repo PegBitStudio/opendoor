@@ -1,0 +1,4 @@
+{
+  "llmProxy": "https://32swjpn4adzb3c3zlnja76inn40qpwlx.lambda-url.us-east-1.on.aws/v1",
+  "byokRouter": "https://api.otari.ai/api/v1"
+}

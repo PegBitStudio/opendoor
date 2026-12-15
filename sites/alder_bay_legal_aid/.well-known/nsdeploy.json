@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "alder_bay_legal_aid",
+      "front_man": "alder_bay_legal_aid_assistant",
+      "aliases": [
+        "alder_bay_legal_aid",
+        "alder_bay_legal_aid_assistant"
+      ],
+      "url": "alder_bay_legal_aid"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

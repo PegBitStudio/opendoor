@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Front Door - Open Door (demo)</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="script.js"></script>
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <p class="demo-banner">Demo in the fictional town of Alder Bay. The services are not real. Nothing here is advice.</p>
+  <header>
+    <h1>Front Door</h1>
+    <p>Tell your situation once. Your own browser asks the services for you. You choose what each one may see, and you can see what left.</p>
+  </header>
+  <main>
+    <section id="assistant-first">
+__ASSISTANT__
+    </section>
+    <section>
+      <h2>About you <small>(stays on this device)</small></h2>
+      <p>Everything is optional. This is saved only in your browser.</p>
+      <div id="profile" class="grid"></div>
+      <button id="erase" type="button">Erase everything on this device</button>
+    </section>
+    <section>
+      <h2>Who can see what</h2>
+      <p>A service only ever sees a fact if it asks for it and the box is ticked. Private facts start switched off.</p>
+      <div id="matrix" class="grid"></div>
+    </section>
+    <section>
+      <h2>What left my browser</h2>
+      <div id="ledger" role="log" aria-live="polite"></div>
+    </section>
+  </main>
+</body>
+</html>

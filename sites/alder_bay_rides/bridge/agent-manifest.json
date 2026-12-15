@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "alder_bay_rides"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}

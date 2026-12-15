@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "alder_bay_clinic",
+      "front_man": "alder_bay_clinic_assistant",
+      "aliases": [
+        "alder_bay_clinic",
+        "alder_bay_clinic_assistant"
+      ],
+      "url": "alder_bay_clinic"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
