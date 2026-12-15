@@ -8,7 +8,7 @@ import { Status } from "../js/status.js";
 class BridgeActions {
   /** The sites allowed to call these reads, as exact origins. */
   static CALLERS = [
-  "https://opendoor-frontdoor.netlify.app"
+  "https://opendoor-frontdoor.vercel.app"
 ];
 
   static registerActions(actions) {

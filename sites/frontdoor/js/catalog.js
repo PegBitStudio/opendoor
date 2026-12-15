@@ -3,10 +3,10 @@
 // (node tools/build-all.mjs). Each service's network URL is its site folder plus its name.
 export class Catalog {
   static SERVICES = [
-    { id: "alder_bay_food_bank", name: "Alder Bay Food Bank", origin: "https://opendoor-foodbank.netlify.app", fields: ["area", "household_size"] },
-    { id: "alder_bay_clinic", name: "Harbor Walk-In Clinic", origin: "https://opendoor-clinic.netlify.app", fields: ["need", "insurance", "age_group"] },
-    { id: "alder_bay_legal_aid", name: "Alder Bay Legal Aid", origin: "https://opendoor-legalaid.netlify.app", fields: ["issue_type", "income_band"] },
-    { id: "alder_bay_rides", name: "Alder Bay Community Rides", origin: "https://opendoor-rides.netlify.app", fields: ["trip_type", "mobility", "age_group"] },
+    { id: "alder_bay_food_bank", name: "Alder Bay Food Bank", origin: "https://opendoor-alderbayfoodbank.vercel.app", fields: ["area", "household_size"] },
+    { id: "alder_bay_clinic", name: "Harbor Walk-In Clinic", origin: "https://opendoor-alderbayclinic.vercel.app", fields: ["need", "insurance", "age_group"] },
+    { id: "alder_bay_legal_aid", name: "Alder Bay Legal Aid", origin: "https://opendoor-alderbaylegalaid.vercel.app", fields: ["issue_type", "income_band"] },
+    { id: "alder_bay_rides", name: "Alder Bay Community Rides", origin: "https://opendoor-alderbayrides.vercel.app", fields: ["trip_type", "mobility", "age_group"] },
   ];
 
   static networkUrl(service) {

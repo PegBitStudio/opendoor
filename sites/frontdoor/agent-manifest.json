@@ -25,10 +25,10 @@
     "byok_router": "https://api.otari.ai/api/v1"
   },
   "allowed_peers": [
-    "https://opendoor-foodbank.netlify.app",
-    "https://opendoor-clinic.netlify.app",
-    "https://opendoor-legalaid.netlify.app",
-    "https://opendoor-rides.netlify.app"
+    "https://opendoor-alderbayfoodbank.vercel.app",
+    "https://opendoor-alderbayclinic.vercel.app",
+    "https://opendoor-alderbaylegalaid.vercel.app",
+    "https://opendoor-alderbayrides.vercel.app"
   ],
   "peer_policy": {
     "mode": "closed",

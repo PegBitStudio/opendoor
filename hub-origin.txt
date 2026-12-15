@@ -1,1 +1,1 @@
-https://opendoor-frontdoor.netlify.app
+https://opendoor-frontdoor.vercel.app

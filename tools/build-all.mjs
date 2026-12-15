@@ -19,16 +19,20 @@ if (!checkOnly) {
   run([path.join("tools", "generate-hub.mjs")]);
 }
 
-// Netlify reads this file. Public agent files must be readable from other sites' pages
-// (that is how Front Door loads a service's network), and the page must not be framed.
+// Vercel reads this file. Public agent files must be readable from other sites' pages
+// (that is how Front Door loads a service's network).
 for (const id of fs.readdirSync(path.join(ROOT, "sites"))) {
-  fs.writeFileSync(path.join(ROOT, "sites", id, "_headers"), [
-    "/*",
-    "  Access-Control-Allow-Origin: *",
-    "  X-Content-Type-Options: nosniff",
-    "  Referrer-Policy: no-referrer",
-    "",
-  ].join("\n"));
+  fs.rmSync(path.join(ROOT, "sites", id, "_headers"), { force: true });
+  fs.writeFileSync(path.join(ROOT, "sites", id, "vercel.json"), JSON.stringify({
+    headers: [{
+      source: "/(.*)",
+      headers: [
+        { key: "Access-Control-Allow-Origin", value: "*" },
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "Referrer-Policy", value: "no-referrer" },
+      ],
+    }],
+  }, null, 2) + "\n");
 }
 
 let failed = false;

@@ -12,10 +12,10 @@
   },
   "max_steps": 16,
   "link_labels": {
-    "https://opendoor-foodbank.netlify.app/alder_bay_food_bank": "Alder Bay Food Bank",
-    "https://opendoor-clinic.netlify.app/alder_bay_clinic": "Harbor Walk-In Clinic",
-    "https://opendoor-legalaid.netlify.app/alder_bay_legal_aid": "Alder Bay Legal Aid",
-    "https://opendoor-rides.netlify.app/alder_bay_rides": "Alder Bay Community Rides"
+    "https://opendoor-alderbayfoodbank.vercel.app/alder_bay_food_bank": "Alder Bay Food Bank",
+    "https://opendoor-alderbayclinic.vercel.app/alder_bay_clinic": "Harbor Walk-In Clinic",
+    "https://opendoor-alderbaylegalaid.vercel.app/alder_bay_legal_aid": "Alder Bay Legal Aid",
+    "https://opendoor-alderbayrides.vercel.app/alder_bay_rides": "Alder Bay Community Rides"
   },
   "commondefs": {
     "replacement_strings": {
@@ -49,10 +49,10 @@
         "website_get_shareable_facts",
         "website_save_fact",
         "plan_writer",
-        "https://opendoor-foodbank.netlify.app/alder_bay_food_bank",
-        "https://opendoor-clinic.netlify.app/alder_bay_clinic",
-        "https://opendoor-legalaid.netlify.app/alder_bay_legal_aid",
-        "https://opendoor-rides.netlify.app/alder_bay_rides"
+        "https://opendoor-alderbayfoodbank.vercel.app/alder_bay_food_bank",
+        "https://opendoor-alderbayclinic.vercel.app/alder_bay_clinic",
+        "https://opendoor-alderbaylegalaid.vercel.app/alder_bay_legal_aid",
+        "https://opendoor-alderbayrides.vercel.app/alder_bay_rides"
       ]
     },
     {

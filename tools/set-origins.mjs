@@ -1,4 +1,4 @@
-// Switch every site address between local testing and the public Netlify sites.
+// Switch every site address between local testing and the public Vercel sites.
 // Usage: node tools/set-origins.mjs public|local   then: node tools/build-all.mjs
 import fs from "node:fs";
 import path from "node:path";
@@ -6,12 +6,12 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const MAP = {
-  alder_bay_food_bank: ["http://127.0.0.1:8091", "https://opendoor-foodbank.netlify.app"],
-  alder_bay_clinic: ["http://127.0.0.1:8092", "https://opendoor-clinic.netlify.app"],
-  alder_bay_legal_aid: ["http://127.0.0.1:8093", "https://opendoor-legalaid.netlify.app"],
-  alder_bay_rides: ["http://127.0.0.1:8094", "https://opendoor-rides.netlify.app"],
+  alder_bay_food_bank: ["http://127.0.0.1:8091", "https://opendoor-alderbayfoodbank.vercel.app"],
+  alder_bay_clinic: ["http://127.0.0.1:8092", "https://opendoor-alderbayclinic.vercel.app"],
+  alder_bay_legal_aid: ["http://127.0.0.1:8093", "https://opendoor-alderbaylegalaid.vercel.app"],
+  alder_bay_rides: ["http://127.0.0.1:8094", "https://opendoor-alderbayrides.vercel.app"],
 };
-const HUB = ["http://localhost:8090", "https://opendoor-frontdoor.netlify.app"];
+const HUB = ["http://localhost:8090", "https://opendoor-frontdoor.vercel.app"];
 const FILES = ["hub-src/agent-manifest.json", "hub-src/front_door.hocon", "hub-src/js/catalog.js"];
 
 const mode = process.argv[2];
