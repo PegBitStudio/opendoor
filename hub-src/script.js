@@ -156,7 +156,7 @@ function updateBadges() {
   if (planBadge) {
     const plan = Plan.current();
     const count = plan?.steps?.length || 0;
-    planBadge.textContent = count ? `${count} steps` : "Empty";
+    planBadge.textContent = count ? `${count} ${count === 1 ? "step" : "steps"}` : "Empty";
     planBadge.classList.toggle("has-items", count > 0);
   }
 }
