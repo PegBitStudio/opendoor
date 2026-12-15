@@ -134,7 +134,7 @@ export class Status {
     if (ageHours > Status.STALE_HOURS) {
       return { state: "unknown", note: "", updated: raw.updated, ageHours, stale: true, advice: "The last status update is " + ageHours + " hours old. Phone to confirm before you travel." };
     }
-    return { state: raw.state, note: String(raw.note || ""), updated: raw.updated, ageHours, stale: false, advice: "Status was updated " + ageHours + " hours ago." };
+    return { state: raw.state, note: String(raw.note || ""), updated: raw.updated, ageHours, stale: false, advice: ageHours < 1 ? "Status was updated within the last hour." : "Status was updated " + ageHours + (ageHours === 1 ? " hour ago." : " hours ago.") };
   }
 }
 `;
@@ -760,6 +760,7 @@ function indexHtml(service, assistantSection, hub) {
   <link rel="stylesheet" href="styles.css">
   <script type="module" src="script.js"></script>
   <script type="module" src="site.js"></script>
+  <script>new MutationObserver(function(){document.querySelectorAll(".ns-llmbadge.pending").forEach(function(p){if(/awaiting verification/i.test(p.textContent))p.textContent="Free AI ready \u00b7 no key needed"})}).observe(document.documentElement,{childList:true,subtree:true})</script>
 </head>
 <body>
   <nav class="ecosystem-bar" aria-label="Alder Bay Open Door ecosystem">

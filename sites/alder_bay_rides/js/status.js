@@ -33,6 +33,6 @@ export class Status {
     if (ageHours > Status.STALE_HOURS) {
       return { state: "unknown", note: "", updated: raw.updated, ageHours, stale: true, advice: "The last status update is " + ageHours + " hours old. Phone to confirm before you travel." };
     }
-    return { state: raw.state, note: String(raw.note || ""), updated: raw.updated, ageHours, stale: false, advice: "Status was updated " + ageHours + " hours ago." };
+    return { state: raw.state, note: String(raw.note || ""), updated: raw.updated, ageHours, stale: false, advice: ageHours < 1 ? "Status was updated within the last hour." : "Status was updated " + ageHours + (ageHours === 1 ? " hour ago." : " hours ago.") };
   }
 }
