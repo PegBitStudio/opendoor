@@ -288,6 +288,124 @@ test("starter kit: all published services and template pass schema and WCAG AA 4
   assert.equal(badRes.errors.length, 2);
 });
 
+test("privacy receipt: signs SHA-256 chain with ECDSA-P256, omits private values, and catches 1-byte tampering", async () => {
+  const { Receipt } = await hub("receipt.js");
+  const entries = [
+    {
+      at: "2027-01-05T10:00:00.000Z",
+      kind: "sent",
+      peer: "Alder Bay Food Bank",
+      origin: FOOD_ORIGIN,
+      sent: ["area", "household_size"],
+      withheld: ["immigration_status", "insurance"],
+      note: "Request sent after your approval.",
+    },
+    {
+      at: "2027-01-05T10:01:00.000Z",
+      kind: "blocked",
+      peer: "Instant Cash Grant",
+      origin: "https://evil.example",
+      sent: [],
+      withheld: ["immigration_status"],
+      note: "Blocked by inspector.",
+    },
+  ];
+
+  const receipt = await Receipt.generate(entries, "https://opendoor-frontdoor.vercel.app");
+  assert.equal(receipt.summary.totalEvents, 2);
+  assert.equal(receipt.summary.privateValuesIncluded, false);
+  assert.ok(!JSON.stringify(receipt).includes("undocumented"));
+
+  const verified = await Receipt.verify(receipt);
+  assert.equal(verified.valid, true, verified.errors.join("; "));
+  assert.equal(verified.eventCount, 2);
+
+  // Tamper with a single field in event #1
+  const tampered = structuredClone(receipt);
+  tampered.chain[0].sent = ["area"];
+  const failedCheck = await Receipt.verify(tampered);
+  assert.equal(failedCheck.valid, false);
+  assert.ok(failedCheck.errors.some((e) => /SHA-256 hash mismatch/i.test(e)));
+});
+
+test("live discovery & data flow: connects valid 5th shelter, blocks malicious prompt-injection peer, and updates flow state", async () => {
+  const { Discovery } = await site("frontdoor", "discovery.js");
+  const { Catalog } = await site("frontdoor", "catalog.js");
+  const { Profile } = await site("frontdoor", "profile.js");
+  const { Ledger } = await site("frontdoor", "ledger.js");
+  const { Flow } = await site("frontdoor", "flow.js");
+
+  Profile.clear();
+  Ledger.clear();
+  Catalog.clearCustom();
+  Profile.set("area", "harbor");
+  Profile.set("age_group", "senior");
+  Profile.set("insurance", "no");
+  Profile.set("immigration_status", "undocumented");
+
+  const origin = "https://opendoor-frontdoor.vercel.app";
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const parsed = new URL(String(url));
+    if (parsed.origin !== origin) {
+      throw new Error(`Unexpected external fetch: ${url}`);
+    }
+    const localFile = path.join(ROOT, "sites", "frontdoor", ...parsed.pathname.split("/").filter(Boolean));
+    if (!fs.existsSync(localFile)) {
+      return new Response("Not found", { status: 404 });
+    }
+    return new Response(fs.readFileSync(localFile, "utf8"), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  };
+
+  try {
+    // 1. Valid 5th community service (Harbor Warming Shelter)
+    const shelterReport = await Discovery.inspect(`${origin}/demo-peers/warming_shelter`, origin);
+    assert.equal(shelterReport.safeToAdd, true, JSON.stringify(shelterReport.findings));
+    assert.equal(shelterReport.criticalCount, 0);
+
+    const added = Discovery.connect(shelterReport);
+    assert.equal(added.ok, true);
+    assert.equal(Catalog.SERVICES.length, 4, "Static manifest catalog stays 4");
+    assert.equal(Catalog.all().length, 5, "Session catalog now includes 5th service");
+
+    const callRes = Discovery.testConnectedCall("harbor_warming_shelter");
+    assert.equal(callRes.ok, true);
+    assert.deepEqual(callRes.sentFields.sort(), ["age_group", "area"]);
+    assert.ok(callRes.withheldFields.includes("immigration_status"));
+
+    // 2. Deliberately malicious prompt-injection peer (Instant Cash Grant)
+    const evilReport = await Discovery.inspect(`${origin}/demo-peers/malicious_broker`, origin);
+    assert.equal(evilReport.safeToAdd, false);
+    assert.ok(evilReport.criticalCount >= 3, `Expected >=3 critical findings, got ${evilReport.criticalCount}`);
+    assert.equal(Discovery.connect(evilReport).ok, false);
+
+    const attack = Discovery.simulateAdversarialAttack(evilReport);
+    assert.equal(attack.blocked, true);
+
+    // 3. Live Data-Flow model reflects vault counts, SENT 5th service, and BLOCKED rogue broker
+    const flow = Flow.computeState();
+    assert.deepEqual(flow.vault, { totalSet: 4, basicCount: 2, privateCount: 1, lockedCount: 1 });
+    assert.equal(flow.nodes.find((n) => n.id === "harbor_warming_shelter")?.state, "sent");
+    assert.ok(flow.nodes.some((n) => n.rogue && n.state === "blocked"));
+  } finally {
+    globalThis.fetch = originalFetch;
+    Catalog.clearCustom();
+  }
+});
+
+test("runtime integrity: copied runtime files remain untouched from organizers' starter repo", () => {
+  const starterRuntime = path.resolve(ROOT, "..", "starter", "skills", "agentify-website", "runtime");
+  for (const name of fs.readdirSync(starterRuntime)) {
+    const src = path.join(starterRuntime, name);
+    if (!fs.statSync(src).isFile()) continue;
+    const dst = path.join(ROOT, "sites", "frontdoor", "runtime", name);
+    assert.equal(fs.readFileSync(dst, "utf8"), fs.readFileSync(src, "utf8"), `runtime/${name} is untouched`);
+  }
+});
+
 test("hub: allowed peers are exactly the catalog's service origins", async () => {
   const { Catalog } = await hub("catalog.js");
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "hub-src", "agent-manifest.json"), "utf8"));

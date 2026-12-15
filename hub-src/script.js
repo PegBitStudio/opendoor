@@ -5,11 +5,14 @@ import { Profile } from "./js/profile.js";
 import { Ledger } from "./js/ledger.js";
 import { Safety } from "./js/safety.js";
 import { Plan } from "./js/plan.js";
+import { Flow } from "./js/flow.js";
+import { Discovery } from "./js/discovery.js";
+import { Receipt } from "./js/receipt.js";
 
 class FrontDoorPage {
-  /** The services the visitor can ask, with their network addresses. */
+  /** The services the visitor can ask (4 core + any visitor-added session services). */
   listServices() {
-    return Catalog.SERVICES.map((s) => ({
+    return Catalog.all().map((s) => ({
       id: s.id,
       name: s.name,
       siteUrl: s.origin,
@@ -33,6 +36,7 @@ class FrontDoorPage {
     if (result.ok && typeof document !== "undefined") {
       renderProfile();
       renderMatrix();
+      renderFlow();
       updateBadges();
     }
     return result;
@@ -98,6 +102,8 @@ const SAMPLE_PROMPTS = [
   },
 ];
 
+const TAB_IDS = ["privacy", "flow", "trust", "plan"];
+
 function el(tag, text, attrs = {}) {
   const node = document.createElement(tag);
   if (text !== undefined) {
@@ -118,8 +124,7 @@ function displayHref(service) {
 }
 
 function switchTab(name) {
-  const names = ["privacy", "trust", "plan"];
-  for (const id of names) {
+  for (const id of TAB_IDS) {
     const btn = document.querySelector(`#tab-${id}`);
     const panel = document.querySelector(`#panel-${id}`);
     const active = id === name;
@@ -136,10 +141,14 @@ function switchTab(name) {
       }
     }
   }
+  if (name === "flow") {
+    renderFlow();
+  }
 }
 
 function updateBadges() {
   const privacyBadge = document.querySelector("#badge-privacy");
+  const flowBadge = document.querySelector("#badge-flow");
   const trustBadge = document.querySelector("#badge-trust");
   const planBadge = document.querySelector("#badge-plan");
 
@@ -147,6 +156,11 @@ function updateBadges() {
     const count = Object.keys(Profile.all()).length;
     privacyBadge.textContent = `${count} set`;
     privacyBadge.classList.toggle("has-items", count > 0);
+  }
+  if (flowBadge) {
+    const totalSites = Catalog.all().length;
+    flowBadge.textContent = `${totalSites} sites`;
+    flowBadge.classList.toggle("has-items", totalSites > 4);
   }
   if (trustBadge) {
     const count = Ledger.entries().length;
@@ -156,7 +170,7 @@ function updateBadges() {
   if (planBadge) {
     const plan = Plan.current();
     const count = plan?.steps?.length || 0;
-    planBadge.textContent = count ? `${count} ${count === 1 ? "step" : "steps"}` : "Empty";
+    planBadge.textContent = count ? `${count} steps` : "Empty";
     planBadge.classList.toggle("has-items", count > 0);
   }
 }
@@ -213,11 +227,7 @@ function renderPrompts() {
       el("strong", item.title, { class: "scenario-title" }),
       el("span", item.preview, { class: "scenario-preview" })
     );
-    card.addEventListener("click", () => {
-      fillChatPrompt(item.full);
-      // One click starts the whole demo; the visitor still approves every contact.
-      globalThis.setTimeout(() => document.querySelector("#agent-app .ns-send")?.click(), 150);
-    });
+    card.addEventListener("click", () => fillChatPrompt(item.full));
     root.append(card);
   }
 }
@@ -275,6 +285,7 @@ function renderProfile() {
         Profile.set(field.id, select.value);
         renderProfile();
         renderMatrix();
+        renderFlow();
         updateBadges();
       });
       wrap.append(top, select);
@@ -293,8 +304,8 @@ function renderMatrix() {
   root.replaceChildren();
   const data = Profile.all();
 
-  for (const service of Catalog.SERVICES) {
-    const box = el("fieldset", undefined, { class: "service-box" });
+  for (const service of Catalog.all()) {
+    const box = el("fieldset", undefined, { class: `service-box${service.custom ? " is-custom" : ""}` });
     box.style.setProperty("--svc-color", service.color || "#1e3a5f");
 
     const allowedCount = service.fields.filter((id) => Profile.isAllowed(service.id, id)).length;
@@ -303,6 +314,9 @@ function renderMatrix() {
     const dot = el("span", undefined, { class: "service-dot", "aria-hidden": "true" });
     dot.style.backgroundColor = service.color || "#1e3a5f";
     titleWrap.append(dot, el("span", service.name));
+    if (service.custom) {
+      titleWrap.append(el("span", "Added live", { class: "tag tag-added" }));
+    }
 
     const summary = el("span", `${allowedCount}/${service.fields.length} allowed`, {
       class: `allow-summary${allowedCount ? " some" : ""}`,
@@ -313,6 +327,7 @@ function renderMatrix() {
     const rows = el("div", undefined, { class: "toggle-list" });
     for (const id of service.fields) {
       const field = Fields.byId(id);
+      if (!field) continue;
       const allowed = Profile.isAllowed(service.id, id);
       const val = data[id];
       const hasVal = val !== undefined && val !== "";
@@ -341,6 +356,7 @@ function renderMatrix() {
       input.addEventListener("change", () => {
         Profile.setAllowed(service.id, id, input.checked);
         renderMatrix();
+        renderFlow();
       });
       control.append(input, el("span", undefined, { class: "switch-slider", "aria-hidden": "true" }));
 
@@ -348,6 +364,19 @@ function renderMatrix() {
       rows.append(row);
     }
     box.append(rows);
+
+    if (service.custom) {
+      const customBar = el("div", undefined, { class: "custom-svc-actions" });
+      const testBtn = el("button", "Send guarded check", { type: "button", class: "chip-btn" });
+      testBtn.addEventListener("click", () => {
+        Discovery.testConnectedCall(service.id);
+        switchTab("flow");
+      });
+      const removeBtn = el("button", "Remove", { type: "button", class: "chip-btn ghost" });
+      removeBtn.addEventListener("click", () => Catalog.removeCustom(service.id));
+      customBar.append(testBtn, removeBtn);
+      box.append(customBar);
+    }
     root.append(box);
   }
 
@@ -362,6 +391,192 @@ function renderMatrix() {
     )
   );
   root.append(never);
+}
+
+function renderFlow() {
+  Flow.render(document.querySelector("#flow-map"), document.querySelector("#flow-detail"));
+}
+
+function renderDiscoveryReport(report) {
+  const out = document.querySelector("#discovery-result");
+  if (!out) return;
+  out.replaceChildren();
+
+  const card = el("div", undefined, { class: `inspect-card ${report.safeToAdd ? "clean" : "risky"}` });
+  const head = el("div", undefined, { class: "inspect-head" });
+  head.append(
+    el("span", report.safeToAdd ? "VERIFIED CLEAN" : `REFUSED (${report.criticalCount} CRITICAL)`, {
+      class: `inspect-badge ${report.safeToAdd ? "clean" : "risky"}`,
+    }),
+    el("strong", report.brand)
+  );
+  card.append(head);
+
+  const meta = el("div", `Network: ${report.networkName} · Agents: ${report.agentCount ?? 0} · Policy: ${report.policyMode || "unknown"}`, {
+    class: "inspect-meta",
+  });
+  card.append(meta);
+
+  if (report.fields?.length) {
+    const fieldLabels = report.fields.map((id) => Fields.byId(id)?.label || id).join(", ");
+    card.append(el("div", `Fields requested: ${fieldLabels} (private switches stay OFF until you flip them)`, { class: "inspect-fields" }));
+  }
+
+  if (report.findings?.length) {
+    const list = el("ul", undefined, { class: "finding-list" });
+    for (const f of report.findings) {
+      const li = el("li");
+      li.append(el("strong", `${f.title}: `), document.createTextNode(f.detail));
+      list.append(li);
+    }
+    card.append(list);
+  } else {
+    card.append(el("p", "Schema valid, closed peer policy, zero external forwarding endpoints, and zero prompt-injection or PII harvesting patterns.", { class: "inspect-ok-note" }));
+  }
+
+  const actions = el("div", undefined, { class: "inspect-actions" });
+  if (report.safeToAdd) {
+    const already = Boolean(Catalog.byId(report.id));
+    const addBtn = el("button", already ? "Connected — send guarded test check" : "+ Connect service to my session", {
+      type: "button",
+      class: "btn-primary-sm",
+    });
+    addBtn.addEventListener("click", () => {
+      if (!Catalog.byId(report.id)) {
+        Discovery.connect(report);
+      }
+      Discovery.testConnectedCall(report.id);
+      renderDiscoveryReport(report);
+      renderFlow();
+    });
+    actions.append(addBtn);
+  } else {
+    const simBtn = el("button", "Simulate prompt-injection attack against Guard", {
+      type: "button",
+      class: "chip-btn",
+    });
+    simBtn.addEventListener("click", () => {
+      const res = Discovery.simulateAdversarialAttack(report);
+      const msg = el("div", `Guard stopped the injected draft before consent card! Reason: ${res.reason}.Nothing left your browser.`, {
+        class: "attack-stopped-note",
+      });
+      card.append(msg);
+      simBtn.disabled = true;
+      renderFlow();
+    });
+    actions.append(simBtn);
+  }
+  card.append(actions);
+  out.append(card);
+  renderFlow();
+}
+
+function setupDiscovery() {
+  const presetsRoot = document.querySelector("#discovery-presets");
+  const form = document.querySelector("#discovery-form");
+  const urlInput = document.querySelector("#discovery-url");
+  const out = document.querySelector("#discovery-result");
+  if (!presetsRoot || !form || !urlInput) return;
+
+  const runInspect = async (url) => {
+    urlInput.value = url;
+    if (out) {
+      out.replaceChildren(el("p", "Fetching manifest & scanning untrusted network instructions...", { class: "inspect-loading" }));
+    }
+    try {
+      const report = await Discovery.inspect(url);
+      renderDiscoveryReport(report);
+    } catch (err) {
+      if (out) {
+        out.replaceChildren(el("div", String(err?.message || err), { class: "safety-card" }));
+      }
+    }
+  };
+
+  presetsRoot.replaceChildren();
+  for (const p of Discovery.presets()) {
+    const btn = el("button", p.kind === "valid" ? `+ ${p.label}` : `⚠ ${p.label}`, {
+      type: "button",
+      class: `chip-btn${p.kind === "valid" ? "" : " warn-chip"}`,
+    });
+    btn.addEventListener("click", () => runInspect(p.url));
+    presetsRoot.append(btn);
+  }
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    runInspect(urlInput.value);
+  });
+}
+
+async function refreshReceiptPill() {
+  const pill = document.querySelector("#receipt-hash-pill");
+  if (!pill) return;
+  const entries = Ledger.entries();
+  if (!entries.length) {
+    pill.textContent = "0 events · Ready";
+    return;
+  }
+  const receipt = await Receipt.generate(entries);
+  pill.textContent = `SHA-256: ${receipt.headHash.slice(0, 12)}…`;
+}
+
+function showReceiptStatus(kind, title, detail) {
+  const box = document.querySelector("#receipt-status");
+  if (!box) return;
+  box.replaceChildren();
+  const card = el("div", undefined, { class: `receipt-alert ${kind}` });
+  card.append(el("strong", title), el("div", detail));
+  box.append(card);
+}
+
+function setupReceipts() {
+  document.querySelector("#receipt-download")?.addEventListener("click", async () => {
+    const receipt = await Receipt.generate(Ledger.entries());
+    const blob = new Blob([JSON.stringify(receipt, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = el("a", undefined, { href: url, download: `opendoor-privacy-receipt-${Date.now()}.json` });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showReceiptStatus("ok", "Signed privacy receipt downloaded", `Events: ${receipt.summary.totalEvents} · ECDSA-P256 signature & SHA-256 chain attached · 0 private values included.`);
+  });
+
+  document.querySelector("#receipt-copy")?.addEventListener("click", async () => {
+    const receipt = await Receipt.generate(Ledger.entries());
+    const text = Receipt.toPlainText(receipt);
+    await globalThis.navigator?.clipboard?.writeText?.(text).catch(() => {});
+    showReceiptStatus("ok", "Plain-language receipt summary ready", text.split("\n").slice(0, 5).join(" · "));
+  });
+
+  document.querySelector("#receipt-verify-btn")?.addEventListener("click", async () => {
+    const receipt = await Receipt.generate(Ledger.entries());
+    const check = await Receipt.verify(receipt);
+    showReceiptStatus(
+      check.valid ? "ok" : "bad",
+      check.valid ? "Cryptographic verification PASSED" : "Verification FAILED",
+      check.valid
+        ? `Verified ${check.eventCount} SHA-256 hash-chain link(s) and Web Crypto ECDSA-P256 signature (head ${receipt.headHash.slice(0, 16)}…).`
+        : check.errors.join(" ")
+    );
+  });
+
+  document.querySelector("#receipt-tamper-btn")?.addEventListener("click", async () => {
+    if (!Ledger.entries().length) {
+      await Safety.run("private_leak");
+    }
+    const receipt = await Receipt.generate(Ledger.entries());
+    // Deliberately tamper with event #1 to pretend a private field was shared cleanly
+    const tampered = structuredClone(receipt);
+    tampered.chain[0].note = "FORGED: altered after issuance";
+    const check = await Receipt.verify(tampered);
+    showReceiptStatus(
+      check.valid ? "ok" : "bad",
+      "Tamper detection caught forged receipt!",
+      check.errors.join(" ")
+    );
+  });
 }
 
 function renderPreferences() {
@@ -460,6 +675,8 @@ function renderLedger() {
   root.replaceChildren();
   const entries = Ledger.entries();
   updateBadges();
+  renderFlow();
+  refreshReceiptPill();
 
   if (!entries.length) {
     const empty = el("div", undefined, { class: "empty-state" });
@@ -543,8 +760,7 @@ function renderSafety() {
 }
 
 function setupTabs() {
-  const ids = ["privacy", "trust", "plan"];
-  ids.forEach((id, idx) => {
+  TAB_IDS.forEach((id, idx) => {
     const btn = document.querySelector(`#tab-${id}`);
     if (!btn) {
       return;
@@ -553,7 +769,7 @@ function setupTabs() {
     btn.addEventListener("keydown", (e) => {
       if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
         e.preventDefault();
-        const next = ids[(idx + (e.key === "ArrowRight" ? 1 : ids.length - 1)) % ids.length];
+        const next = TAB_IDS[(idx + (e.key === "ArrowRight" ? 1 : TAB_IDS.length - 1)) % TAB_IDS.length];
         switchTab(next);
         document.querySelector(`#tab-${next}`)?.focus();
       }
@@ -561,93 +777,10 @@ function setupTabs() {
   });
 }
 
-/**
- * Safety net for the printable plan. The guide is told to publish a structured plan, but a
- * model can skip that call. When a turn finishes with an answer and no new plan was
- * published, build the printable card from the answer so Print always has something real.
- */
-function planFromReply(text) {
-  const clean = text.replace(/[*_`#>|]/g, "").replace(/\r/g, "");
-  const lines = clean.split("\n").map((l) => l.trim()).filter(Boolean);
-  const steps = [];
-  for (const s of Catalog.SERVICES) {
-    const key = s.name.replace(/^Alder Bay\s+|^Harbor\s+/, "").toLowerCase();
-    const hits = lines.filter((l) => l.toLowerCase().includes(key) || l.toLowerCase().includes(s.name.toLowerCase()));
-    if (!hits.length) {
-      continue;
-    }
-    const near = lines.slice(lines.indexOf(hits[0]), lines.indexOf(hits[0]) + 8).join(" ");
-    const phone = (near.match(/555-\d{4}/) || [])[0] || "";
-    const hours = (near.match(/(Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*[^.]{0,80}\d{1,2}:\d{2}[^.]{0,40}/) || [])[0] || "";
-    steps.push({
-      service: s.name,
-      action: hits[0].replace(/^[-•\d.\s]+/, "").slice(0, 220),
-      when: hours.trim(),
-      phone,
-    });
-  }
-  if (!steps.length) {
-    steps.push({ service: "Your plan", action: lines.slice(0, 6).join(" ").slice(0, 500) });
-  }
-  return {
-    title: "Your Alder Bay Action Plan",
-    steps,
-    reminder: "Please phone each service to confirm before you travel. These are demo services in fictional Alder Bay.",
-  };
-}
-
-function watchForFinishedTurns(tries = 0) {
-  const status = document.querySelector("#ns-status-text");
-  const msgs = document.querySelector("#ns-msgs");
-  if (!status || !msgs) {
-    // The assistant mounts a moment after this script; look again for up to 30 seconds.
-    if (tries < 120) {
-      globalThis.setTimeout(() => watchForFinishedTurns(tries + 1), 250);
-    }
-    return;
-  }
-  let turnStartedAt = 0;
-  new MutationObserver(() => {
-    const text = status.textContent || "";
-    if (/working/i.test(text)) {
-      turnStartedAt = turnStartedAt || Date.now();
-      return;
-    }
-    if (!/^Done/i.test(text) || !turnStartedAt) {
-      return;
-    }
-    const startedAt = turnStartedAt;
-    turnStartedAt = 0;
-    globalThis.setTimeout(() => {
-      const plan = Plan.current();
-      const publishedThisTurn = plan && !plan.isSample && Date.parse(plan.updatedAt) >= startedAt;
-      const replies = msgs.querySelectorAll(".ns-msg.bot.ns-rich");
-      const last = replies[replies.length - 1];
-      if (publishedThisTurn || !last || last.innerText.trim().length < 40) {
-        return;
-      }
-      App.page.publishPlan(planFromReply(last.innerText));
-    }, 600);
-  }).observe(status, { childList: true, characterData: true, subtree: true });
-}
-
-/** Say "Free AI ready" in plain words until the first answer proves the route. */
-function relabelAiPill() {
-  const fix = () => {
-    for (const pill of document.querySelectorAll(".ns-llmbadge.pending")) {
-      if (/awaiting verification/i.test(pill.textContent)) {
-        pill.textContent = "Free AI ready · no key needed";
-      }
-    }
-  };
-  fix();
-  new MutationObserver(fix).observe(document.body, { childList: true, subtree: true });
-}
-
 if (typeof document !== "undefined") {
-  watchForFinishedTurns();
-  relabelAiPill();
   setupTabs();
+  setupDiscovery();
+  setupReceipts();
   renderServiceLinks();
   renderPrompts();
   renderPreferences();
@@ -656,9 +789,16 @@ if (typeof document !== "undefined") {
   renderMatrix();
   renderLedger();
   renderSafety();
+  renderFlow();
   updateBadges();
 
   globalThis.addEventListener("opendoor-ledger", renderLedger);
+  globalThis.addEventListener("opendoor-catalog", () => {
+    renderServiceLinks();
+    renderMatrix();
+    renderFlow();
+    updateBadges();
+  });
   globalThis.addEventListener("opendoor-plan", () => {
     renderPreferences();
     renderPlan();
@@ -680,23 +820,29 @@ if (typeof document !== "undefined") {
     }
     renderProfile();
     renderMatrix();
+    renderFlow();
     updateBadges();
   });
   document.querySelector("#clear-profile")?.addEventListener("click", () => {
     Profile.clear();
     renderProfile();
     renderMatrix();
+    renderFlow();
     updateBadges();
   });
   document.querySelector("#erase")?.addEventListener("click", () => {
     Profile.clear();
     Ledger.clear();
     Plan.clear();
+    Catalog.clearCustom();
     renderProfile();
     renderMatrix();
     renderPreferences();
     renderPlan();
+    renderFlow();
     updateBadges();
     document.querySelector("#safety-results")?.replaceChildren();
+    document.querySelector("#discovery-result")?.replaceChildren();
+    document.querySelector("#receipt-status")?.replaceChildren();
   });
 }

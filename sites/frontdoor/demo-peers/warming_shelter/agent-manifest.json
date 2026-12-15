@@ -1,0 +1,42 @@
+{
+  "brand": "Harbor Warming Shelter",
+  "networks": [
+    {
+      "name": "harbor_warming_shelter",
+      "front_man": "harbor_warming_shelter_assistant",
+      "hocon": "harbor_warming_shelter.network.json",
+      "description": "Free overnight winter cots, hot supper, and morning coffee at St. Jude Hall. No ID required.",
+      "tags": ["agentified-website", "open-door", "community-service"],
+      "sample_queries": [
+        "What time does check-in start tonight?",
+        "Are cots available tonight for a senior in the Harbor area?"
+      ]
+    }
+  ],
+  "open_door": {
+    "tagline": "Free warm beds & hot supper when nights drop below freezing",
+    "fields": ["area", "age_group"]
+  },
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls no external sites."
+  },
+  "theme": { "primary": "#26547c" },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": false,
+    "browser_mock": false,
+    "direct_byok": true
+  },
+  "actions": {
+    "version": 1,
+    "agentTools": ["get_service_state", "check_eligibility"]
+  }
+}

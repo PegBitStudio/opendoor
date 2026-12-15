@@ -1,0 +1,40 @@
+{
+  "metadata": {
+    "description": "Ask about tonight's warming cots, check-in hours, and family hotel referrals in Alder Bay.",
+    "sample_queries": [
+      "What time does check-in start tonight?",
+      "Can an adult in Harbor stay tonight without ID?"
+    ]
+  },
+  "llm_config": { "model_name": "alibaba/qwen3.8-flash" },
+  "max_steps": 12,
+  "cruse": { "version": 1 },
+  "tools": [
+    {
+      "name": "harbor_warming_shelter_assistant",
+      "function": {
+        "description": "Answers questions about Harbor Warming Shelter hours, tonight's cots, and check-in rules.",
+        "parameters": {
+          "type": "object",
+          "properties": { "request": { "type": "string", "description": "Plain-language question." } },
+          "required": ["request"]
+        }
+      },
+      "instructions": "You are the assistant for Harbor Warming Shelter (19 Dockside Road, Alder Bay, phone 555-0164). Facts come only from website_* tool results. Doors open 19:00 to 08:00. Never ask for names, IDs, phone numbers, or immigration status. Demo service in fictional Alder Bay.",
+      "tools": ["harbor_warming_shelter_eligibility"]
+    },
+    {
+      "name": "harbor_warming_shelter_eligibility",
+      "function": {
+        "description": "Checks whether overnight cots or Family Inn vouchers fit the visitor based on age_group and area.",
+        "parameters": {
+          "type": "object",
+          "properties": { "request": { "type": "string", "description": "Shared optional facts." } },
+          "required": ["request"]
+        }
+      },
+      "instructions": "Check likely fit using only area and age_group. Adults and seniors can check in directly at 19:00 with no ID; children and families receive a referral to Family Inn via 555-0164.",
+      "tools": []
+    }
+  ]
+}

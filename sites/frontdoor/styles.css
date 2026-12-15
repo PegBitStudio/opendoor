@@ -245,10 +245,10 @@ body {
 /* Segmented Tab Bar */
 .tab-bar {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.3rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.25rem;
   background: #e7e4da;
-  padding: 0.28rem;
+  padding: 0.26rem;
   border-radius: 12px;
   margin-bottom: 0.75rem;
 }
@@ -261,17 +261,19 @@ body {
 
 :where(.topbar, .workspace) button.tab-btn:not(#agent-app button) {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.38rem;
-  padding: 0.48rem 0.5rem;
+  gap: 0.16rem;
+  padding: 0.42rem 0.3rem;
   border: 0;
   border-radius: 9px;
   background: transparent;
   color: #3f4856;
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   font-weight: 700;
   text-align: center;
+  line-height: 1.2;
 }
 
 :where(.topbar, .workspace) button.tab-btn:not(#agent-app button):hover {
@@ -1107,6 +1109,296 @@ body #agent-app .ns-anode .ns-aaddr {
   font-size: 0.8rem;
   font-weight: 600;
   color: #1b4d2e;
+}
+
+.txt-green { color: var(--green); }
+.txt-red { color: var(--red); }
+
+.tag-added {
+  background: var(--green-bg);
+  color: var(--green);
+}
+
+.custom-svc-actions {
+  margin-top: 0.45rem;
+  padding-top: 0.45rem;
+  border-top: 1px dashed var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+/* Interactive SVG Live Data-Flow Map */
+.flow-map-wrap {
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: #fff;
+  padding: 0.35rem;
+  overflow: hidden;
+}
+
+.flow-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.flow-zone-label {
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  fill: #646d7d;
+}
+
+.flow-box-title {
+  font-size: 11px;
+  font-weight: 800;
+  fill: #161d26;
+}
+
+.flow-stat {
+  font-size: 9.5px;
+  font-weight: 600;
+}
+
+.flow-stat.basic { fill: #2c4a70; }
+.flow-stat.priv { fill: #861d45; }
+.flow-stat.lock { fill: #54297a; }
+
+.flow-box-foot {
+  font-size: 8.5px;
+  fill: #6d7584;
+  font-style: italic;
+}
+
+.flow-node-group {
+  cursor: pointer;
+}
+
+.flow-node-group:hover rect,
+.flow-node-group:focus-visible rect {
+  filter: brightness(0.97);
+  stroke-width: 2.3;
+}
+
+.flow-node-title {
+  font-size: 10.5px;
+  font-weight: 700;
+  fill: #161d26;
+}
+
+.flow-node-sub {
+  font-size: 8.5px;
+  font-weight: 600;
+  fill: #525b6b;
+}
+
+.flow-detail {
+  margin-top: 0.55rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 9px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  font-size: 0.8rem;
+}
+
+.flow-detail strong {
+  display: block;
+  color: var(--text);
+}
+
+.flow-detail p {
+  margin: 0.12rem 0 0;
+  color: var(--muted);
+  word-break: break-word;
+}
+
+/* Live Service Discovery & Inspector */
+.discovery-box {
+  margin-top: 1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--border);
+}
+
+.discovery-head h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.preset-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 0.55rem;
+}
+
+:where(.topbar, .workspace) button.chip-btn.warn-chip:not(#agent-app button) {
+  color: var(--red);
+  border-color: var(--red-border);
+  background: #fff8f8;
+}
+
+:where(.topbar, .workspace) button.chip-btn.warn-chip:not(#agent-app button):hover {
+  background: var(--red-bg);
+  border-color: var(--red);
+}
+
+.discovery-form {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.discovery-form input {
+  flex: 1 1 13rem;
+  min-width: 0;
+  font: inherit;
+  font-size: 0.82rem;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface-alt);
+}
+
+.inspect-loading {
+  font-size: 0.82rem;
+  color: var(--muted);
+  margin: 0.55rem 0 0;
+}
+
+.inspect-card {
+  margin-top: 0.65rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--brand);
+  font-size: 0.82rem;
+}
+
+.inspect-card.clean {
+  border-color: var(--green-border);
+  border-left-color: var(--green);
+  background: #f6fbf8;
+}
+
+.inspect-card.risky {
+  border-color: var(--red-border);
+  border-left-color: var(--red);
+  background: var(--red-bg);
+}
+
+.inspect-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.inspect-badge {
+  font-size: 0.67rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  padding: 0.08rem 0.42rem;
+  border-radius: 4px;
+  color: #fff;
+}
+
+.inspect-badge.clean { background: var(--green); }
+.inspect-badge.risky { background: var(--red); }
+
+.inspect-meta,
+.inspect-fields {
+  margin-top: 0.25rem;
+  color: #353f50;
+  font-size: 0.78rem;
+}
+
+.inspect-ok-note {
+  margin: 0.35rem 0 0;
+  color: #184d2c;
+}
+
+.finding-list {
+  margin: 0.4rem 0 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.25rem;
+  color: #691410;
+}
+
+.inspect-actions {
+  margin-top: 0.55rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.attack-stopped-note {
+  margin-top: 0.45rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 7px;
+  background: #fff;
+  border: 1px solid var(--green-border);
+  color: var(--green);
+  font-weight: 700;
+  font-size: 0.78rem;
+}
+
+/* Cryptographic Privacy Receipt Box */
+.receipt-box {
+  padding-bottom: 0.9rem;
+  margin-bottom: 0.9rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.receipt-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.receipt-head h2 {
+  margin: 0.08rem 0 0;
+  font-size: 1.15rem;
+}
+
+.mono-pill {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: var(--brand-soft);
+  color: var(--brand);
+  border: 1px solid var(--brand-border);
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+}
+
+.receipt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.38rem;
+}
+
+.receipt-alert {
+  margin-top: 0.55rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 9px;
+  font-size: 0.79rem;
+  word-break: break-word;
+}
+
+.receipt-alert.ok {
+  background: var(--green-bg);
+  border: 1px solid var(--green-border);
+  color: #154a2a;
+}
+
+.receipt-alert.bad {
+  background: var(--red-bg);
+  border: 1px solid var(--red-border);
+  color: #781712;
 }
 
 /* Footer */

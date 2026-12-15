@@ -43,7 +43,7 @@
           <span class="sr-only">Reading level</span>
           <select id="pref-level" aria-label="Plan reading level"></select>
         </label>
-        <button id="erase" type="button" class="btn-erase" title="Clear all profile facts, permissions, plans, and logs from this browser">
+        <button id="erase" type="button" class="btn-erase" title="Clear all profile facts, permissions, custom sites, plans, and logs from this browser">
           Erase local data
         </button>
       </div>
@@ -53,41 +53,30 @@
   <div class="trust-ribbon no-print" role="note">
     <div class="shell trust-ribbon-inner">
       <div class="how-steps">
-        <span class="how-step"><strong>1.</strong> Set what stays private on your device</span>
+        <span class="how-step"><strong>1.</strong> Choose what stays private</span>
         <span class="how-sep" aria-hidden="true">&rarr;</span>
-        <span class="how-step"><strong>2.</strong> Describe your situation once &amp; approve each site</span>
+        <span class="how-step"><strong>2.</strong> Ask once &amp; watch live data flow</span>
         <span class="how-sep" aria-hidden="true">&rarr;</span>
-        <span class="how-step"><strong>3.</strong> Print a clean takeaway plan &amp; erase</span>
+        <span class="how-step"><strong>3.</strong> Keep verifiable privacy receipt &amp; print plan</span>
       </div>
       <span class="demo-disclaimer">Fictional demo services &middot; Not medical, legal, or immigration advice</span>
     </div>
   </div>
 
-  <section class="hero no-print" aria-label="What Open Door does">
-    <div class="shell hero-inner">
-      <div class="hero-copy">
-        <p class="hero-kicker">Open Door &middot; a private way to find free help</p>
-        <h2>Ask once. Share only what you choose. See exactly what left your browser.</h2>
-        <p class="hero-sub">Your own assistant talks to four independent community sites for you &mdash; and asks your OK before every contact.</p>
-      </div>
-      <ul class="hero-facts" aria-label="Key facts">
-        <li><strong>4</strong><span>independent sites, no shared server</span></li>
-        <li><strong>0</strong><span>keys or sign-ups needed</span></li>
-        <li><strong>0</strong><span>private details sent by default</span></li>
-      </ul>
-    </div>
-  </section>
-
   <main class="shell workspace">
-    <!-- Left Column: Guided Privacy, Disclosure Log & Printable Plan Drawer -->
-    <aside class="control-pane" aria-label="Privacy controls, disclosure log, and action plan">
+    <!-- Left Column: 4-Tab Guided Workspace -->
+    <aside class="control-pane" aria-label="Privacy controls, live data flow, receipts, and action plan">
       <div class="tab-bar no-print" role="tablist" aria-label="Control panels">
         <button id="tab-privacy" class="tab-btn is-active" role="tab" aria-selected="true" aria-controls="panel-privacy" type="button">
-          <span>My Details &amp; Privacy</span>
+          <span>Privacy</span>
           <span id="badge-privacy" class="tab-badge">0 set</span>
         </button>
+        <button id="tab-flow" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-flow" type="button">
+          <span>Data Flow &amp; Add</span>
+          <span id="badge-flow" class="tab-badge">4 sites</span>
+        </button>
         <button id="tab-trust" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-trust" type="button">
-          <span>Privacy Log &amp; Safety</span>
+          <span>Safety &amp; Receipt</span>
           <span id="badge-trust" class="tab-badge">0</span>
         </button>
         <button id="tab-plan" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-plan" type="button">
@@ -124,12 +113,61 @@
         </div>
       </section>
 
-      <!-- Panel 2: Disclosure Log + 5 Fail-Closed Safety Checks -->
+      <!-- Panel 2: Live SVG Data-Flow Map + Live "Add / Inspect a Service" Discovery -->
+      <section id="panel-flow" class="tab-panel no-print" role="tabpanel" aria-labelledby="tab-flow" hidden>
+        <div class="panel-card">
+          <div class="panel-header-row">
+            <div>
+              <h2>Live browser data-flow view</h2>
+              <p class="panel-lead">Watch exactly what stays inside your device boundary, what crosses after approval (<strong class="txt-green">green</strong>), and what gets stopped at the guard (<strong class="txt-red">red &#10005;</strong>). Click any node to inspect.</p>
+            </div>
+          </div>
+
+          <div id="flow-map" class="flow-map-wrap"></div>
+          <div id="flow-detail" class="flow-detail" aria-live="polite">
+            <strong>Click any destination site above</strong>
+            <p>Inspect allowed fields, withheld private facts, and latest network status.</p>
+          </div>
+
+          <div class="discovery-box">
+            <div class="discovery-head">
+              <h3>Add or inspect an Open Agentic Web service</h3>
+              <p class="panel-lead">Paste any conforming service URL—or try our 5th valid shelter vs. our adversarial prompt-injection trap. Manifests and instructions are scanned as untrusted data before connection.</p>
+            </div>
+            <div id="discovery-presets" class="preset-chips"></div>
+            <form id="discovery-form" class="discovery-form">
+              <input id="discovery-url" type="url" placeholder="https://example.org/service-folder" aria-label="Service URL to inspect" required>
+              <button id="discovery-submit" type="submit" class="btn-primary-sm">Inspect site</button>
+            </form>
+            <div id="discovery-result" role="region" aria-live="polite"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Panel 3: Cryptographic Privacy Receipt + 5 Safety Guardrails + Disclosure Log -->
       <section id="panel-trust" class="tab-panel no-print" role="tabpanel" aria-labelledby="tab-trust" hidden>
         <div class="panel-card">
-          <div id="safety-section" class="safety-box safety-top">
+          <div class="receipt-box">
+            <div class="receipt-head">
+              <div>
+                <span class="eyebrow">Web Crypto Accountability &middot; SHA-256 + ECDSA P-256</span>
+                <h2>Verifiable privacy receipt</h2>
+              </div>
+              <span id="receipt-hash-pill" class="mono-pill" title="Latest SHA-256 chain head">Genesis</span>
+            </div>
+            <p class="panel-lead">Keep tamper-evident proof of every site contacted or blocked and which field names were shared vs. withheld—with <strong>zero private values</strong> ever written to the file.</p>
+            <div class="receipt-actions">
+              <button id="receipt-download" type="button" class="btn-primary-sm">Download receipt (.json)</button>
+              <button id="receipt-copy" type="button" class="chip-btn">Copy plain summary</button>
+              <button id="receipt-verify-btn" type="button" class="chip-btn">Verify integrity</button>
+              <button id="receipt-tamper-btn" type="button" class="chip-btn ghost">Simulate 1-byte tamper</button>
+            </div>
+            <div id="receipt-status" class="receipt-status" role="status" aria-live="polite"></div>
+          </div>
+
+          <div id="safety-section" class="safety-box">
             <div class="safety-head">
-              <h2>Fail-closed safety guardrails</h2>
+              <h3>Fail-closed safety guardrails</h3>
               <p class="panel-lead">Trigger 5 real browser-runtime &amp; guard checks (unlisted origin, broken network, circular loop, runaway budget, private-fact leak) with zero AI tokens.</p>
             </div>
             <div id="safety-controls" class="safety-buttons"></div>
@@ -138,13 +176,13 @@
 
           <div class="ledger-divider">
             <h3>What left my browser</h3>
-            <p class="panel-lead">Live session log of every approved, declined, or blocked contact—recording field names only, never your private values.</p>
+            <p class="panel-lead">Live session log feeding your data-flow map and cryptographic receipt above.</p>
           </div>
           <div id="ledger" class="ledger-list" role="log" aria-live="polite"></div>
         </div>
       </section>
 
-      <!-- Panel 3: Kiosk-Safe Printable Action Plan -->
+      <!-- Panel 4: Kiosk-Safe Printable Action Plan -->
       <section id="panel-plan" class="tab-panel print-only-visible" role="tabpanel" aria-labelledby="tab-plan" hidden>
         <div class="panel-card plan-card">
           <div class="panel-header-row no-print">

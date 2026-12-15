@@ -33,7 +33,7 @@ class SiteActions {
         type: "object",
         additionalProperties: false,
         required: ["service_id"],
-        properties: { service_id: { type: "string", enum: Catalog.SERVICES.map((s) => s.id), description: "The service id from list_services." } },
+        properties: { service_id: { type: "string", description: "The service id from list_services." } },
       },
       execute: (args) => App.page.shareableFacts(args.service_id),
     };

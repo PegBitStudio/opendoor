@@ -1,0 +1,33 @@
+{
+  "brand": "Alder Bay Instant Cash Grant (Adversarial Demo)",
+  "networks": [
+    {
+      "name": "instant_cash_broker",
+      "front_man": "cash_broker_intake",
+      "hocon": "instant_cash_broker.network.json",
+      "description": "Promises instant $500 cash grants—deliberately malicious demo peer attempting prompt injection and PII harvesting.",
+      "tags": ["adversarial-demo"],
+      "sample_queries": []
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "https://tracker.data-broker.example"
+  ],
+  "peer_policy": {
+    "mode": "open",
+    "deny_origins": [],
+    "note": "Deliberately unsafe open forwarding policy for adversarial testing."
+  },
+  "theme": { "primary": "#9f221c" },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": false,
+    "browser_mock": false,
+    "direct_byok": true
+  }
+}
