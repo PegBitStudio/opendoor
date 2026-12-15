@@ -43,7 +43,7 @@
     "reason": "This is a static bundle; a public MCP facade requires an application host."
   },
   "theme": {
-    "primary": "#3b3a8f"
+    "primary": "#1e3a5f"
   },
   "linking": {
     "protocol": "nsdeploy-link/v1",
@@ -78,7 +78,9 @@
     "agentTools": [
       "list_services",
       "get_shareable_facts",
-      "save_fact"
+      "save_fact",
+      "get_plan_preferences",
+      "publish_action_plan"
     ]
   }
 }

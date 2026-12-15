@@ -1,0 +1,54 @@
+{
+  "id": "harbor_warming_shelter",
+  "name": "Harbor Overnight Warming Shelter",
+  "tagline": "Free warm beds, hot supper, and morning coffee when nights drop below freezing.",
+  "color": "#26547c",
+  "description": "Ask about tonight's bed availability, check-in hours, and whether the shelter fits your household.",
+  "about": "Community volunteers run a 30-bed winter warming shelter in St. Jude Hall. No ID, no sobriety test, and no proof of address required.",
+  "address": "19 Dockside Road, Alder Bay",
+  "phone": "555-0164",
+  "hours": [
+    { "day": "Every evening (Nov–Mar)", "open": "19:00 check-in to 08:00 morning departure" }
+  ],
+  "offerings": [
+    { "id": "bed", "name": "Overnight cot & blankets", "detail": "Clean cot, blanket, and secure bag storage." },
+    { "id": "meals", "name": "Hot supper & breakfast", "detail": "Served at 19:30 and 07:00." }
+  ],
+  "bring": [
+    "Any medicines you need overnight",
+    "Nothing else is required. No ID."
+  ],
+  "fields": [
+    {
+      "id": "age_group",
+      "label": "Who needs a bed tonight?",
+      "type": "enum",
+      "options": ["adult", "senior", "family_with_children"]
+    }
+  ],
+  "rules": [
+    {
+      "field": "age_group",
+      "in": ["adult", "senior"],
+      "needs": "Whether children are with you, because families get referred to the Family Inn.",
+      "pass": "Adults and seniors can check in directly at 19:00.",
+      "fail": "For families with children, call 555-0164 for free hotel vouchers at the Family Inn."
+    }
+  ],
+  "referral": "Families with children or anyone needing daytime shelter: call 555-0164 for a direct Family Inn voucher.",
+  "notes": "Service animals welcome. Doors open at 19:00 sharp.",
+  "cannot": [
+    "Hold beds by chat or email.",
+    "Provide medical or detox care."
+  ],
+  "emergencyNote": "If someone is outside in severe cold and unresponsive, call your local emergency number immediately.",
+  "sampleQueries": [
+    "What time does check-in start tonight?",
+    "Do I need an ID to stay?",
+    "Can a senior stay tonight?"
+  ],
+  "status": {
+    "state": "open",
+    "note": "12 cots free tonight. Hot soup is ready."
+  }
+}

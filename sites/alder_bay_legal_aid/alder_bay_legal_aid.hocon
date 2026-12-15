@@ -10,9 +10,13 @@
     },
     "llm_config": { "model_name": "alibaba/qwen3.8-flash" },
     "max_steps": 12,
+    "cruse": { "version": 1 },
     "commondefs": {
         "replacement_strings": {
             "site_name": "Alder Bay Legal Aid",
+            "cruse_rules": """
+PRESENTATION: Reply in short Markdown; a Markdown table needs no tool call. Use render_cruse with {"version":1,"components":[...]} only when a choice, a form or an info summary card helps. Give each component a stable id.
+""",
             "grounding_rules": """
 Facts come only from website_* tool results and from this conversation.
 If a result does not contain a fact, say you do not know. Do not guess.
@@ -50,6 +54,7 @@ How to work:
 - For facts about the service, call website_get_service_state.
 - For whether the visitor is likely eligible, ask alder_bay_legal_aid_eligibility with the facts the visitor shared. Pass only fields the service asks for.
 - Reply in short, plain language. Keep it kind and practical.
+{cruse_rules}
 """,
             "tools": ["website_get_service_state", "alder_bay_legal_aid_eligibility"]
         },

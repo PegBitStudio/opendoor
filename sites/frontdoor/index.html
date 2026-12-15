@@ -3,45 +3,161 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Front Door — Open Door (Alder Bay Community Guide)</title>
+  <title>Front Door — Open Door (Alder Bay Private Help Guide)</title>
   <link rel="stylesheet" href="styles.css">
   <script type="module" src="script.js"></script>
   <script type="module" src="site.js"></script>
 </head>
 <body>
-  <div class="demo-banner" role="note">
-    <div class="container demo-banner-inner">
-      <span class="demo-pill">Demo</span>
-      <span>Fictional town of <strong>Alder Bay</strong>. These community services are not real and nothing here is medical, legal, or immigration advice.</span>
-    </div>
-  </div>
-
-  <header class="site-header">
-    <div class="container">
-      <div class="brand-row">
-        <div class="brand-mark" aria-hidden="true">OD</div>
+  <header class="topbar no-print">
+    <div class="shell topbar-inner">
+      <div class="brand-cluster">
+        <div class="brand-emblem" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 21V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v16"/>
+            <path d="M17 11h2a2 2 0 0 1 2 2v8"/>
+            <path d="M2 21h20"/>
+            <circle cx="13" cy="12" r="1"/>
+          </svg>
+        </div>
         <div>
-          <p class="eyebrow">Open Door &middot; Browser-Local Help Guide</p>
-          <h1>Front Door</h1>
+          <div class="brand-title-row">
+            <span class="brand-name">Front Door</span>
+            <span class="demo-tag" title="Fictional town of Alder Bay — not real services or advice">Alder Bay Demo</span>
+          </div>
+          <p class="brand-sub">Private browser-local community help guide</p>
         </div>
       </div>
-      <p class="lead">Describe your situation once. Your own browser asks independent Alder Bay community services for help and builds a plain-language action plan—while keeping private facts on your device unless you allow a specific field.</p>
 
-      <ul class="trust-pills" aria-label="Privacy guarantees">
-        <li><strong>Runs in your browser</strong> — no central server stores your profile</li>
-        <li><strong>Private facts off by default</strong> — per-service permission switches</li>
-        <li><strong>Consent before contact</strong> — every request logged below</li>
-      </ul>
-
-      <nav class="service-strip" aria-label="Independent Alder Bay service websites">
-        <span class="strip-label">Connected independent sites:</span>
+      <nav class="network-nav" aria-label="Independent Alder Bay community sites">
+        <span class="nav-caption">Independent sites:</span>
         <div id="service-links" class="service-links"></div>
       </nav>
+
+      <div class="topbar-controls">
+        <label class="compact-select" title="Output language">
+          <span class="sr-only">Language</span>
+          <select id="pref-language" aria-label="Plan language"></select>
+        </label>
+        <label class="compact-select" title="Reading level">
+          <span class="sr-only">Reading level</span>
+          <select id="pref-level" aria-label="Plan reading level"></select>
+        </label>
+        <button id="erase" type="button" class="btn-erase" title="Clear all profile facts, permissions, plans, and logs from this browser">
+          Erase local data
+        </button>
+      </div>
     </div>
   </header>
 
-  <main class="container main-stack">
-    <section id="assistant-first" class="card card-featured">
+  <div class="trust-ribbon no-print" role="note">
+    <div class="shell trust-ribbon-inner">
+      <div class="how-steps">
+        <span class="how-step"><strong>1.</strong> Set what stays private on your device</span>
+        <span class="how-sep" aria-hidden="true">&rarr;</span>
+        <span class="how-step"><strong>2.</strong> Describe your situation once &amp; approve each site</span>
+        <span class="how-sep" aria-hidden="true">&rarr;</span>
+        <span class="how-step"><strong>3.</strong> Print a clean takeaway plan &amp; erase</span>
+      </div>
+      <span class="demo-disclaimer">Fictional demo services &middot; Not medical, legal, or immigration advice</span>
+    </div>
+  </div>
+
+  <main class="shell workspace">
+    <!-- Left Column: Guided Privacy, Disclosure Log & Printable Plan Drawer -->
+    <aside class="control-pane" aria-label="Privacy controls, disclosure log, and action plan">
+      <div class="tab-bar no-print" role="tablist" aria-label="Control panels">
+        <button id="tab-privacy" class="tab-btn is-active" role="tab" aria-selected="true" aria-controls="panel-privacy" type="button">
+          <span>My Details &amp; Privacy</span>
+          <span id="badge-privacy" class="tab-badge">0 set</span>
+        </button>
+        <button id="tab-trust" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-trust" type="button">
+          <span>Privacy Log &amp; Safety</span>
+          <span id="badge-trust" class="tab-badge">0</span>
+        </button>
+        <button id="tab-plan" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-plan" type="button">
+          <span>Action Plan</span>
+          <span id="badge-plan" class="tab-badge">Empty</span>
+        </button>
+      </div>
+
+      <!-- Panel 1: Local Profile + Per-Service Permissions -->
+      <section id="panel-privacy" class="tab-panel is-active no-print" role="tabpanel" aria-labelledby="tab-privacy">
+        <div class="panel-card">
+          <div class="panel-header-row">
+            <div>
+              <h2>Who can see what</h2>
+              <p class="panel-lead">Services only receive fields they ask for <strong>and</strong> that you switch on below. Private details start <strong>off</strong>.</p>
+            </div>
+          </div>
+
+          <div class="preset-strip">
+            <span class="preset-label">Quick fill (local only):</span>
+            <button id="fill-sample" type="button" class="chip-btn">Sample household</button>
+            <button id="clear-profile" type="button" class="chip-btn ghost">Reset fields</button>
+          </div>
+
+          <div id="matrix" class="matrix-stack"></div>
+
+          <details class="profile-drawer" open>
+            <summary class="drawer-summary">
+              <span>Edit facts stored on this device</span>
+              <small>Saved only in browser localStorage</small>
+            </summary>
+            <div id="profile" class="profile-groups"></div>
+          </details>
+        </div>
+      </section>
+
+      <!-- Panel 2: Disclosure Log + 5 Fail-Closed Safety Checks -->
+      <section id="panel-trust" class="tab-panel no-print" role="tabpanel" aria-labelledby="tab-trust" hidden>
+        <div class="panel-card">
+          <div id="safety-section" class="safety-box safety-top">
+            <div class="safety-head">
+              <h2>Fail-closed safety guardrails</h2>
+              <p class="panel-lead">Trigger 5 real browser-runtime &amp; guard checks (unlisted origin, broken network, circular loop, runaway budget, private-fact leak) with zero AI tokens.</p>
+            </div>
+            <div id="safety-controls" class="safety-buttons"></div>
+            <div id="safety-results" class="safety-results" role="region" aria-live="polite" aria-label="Safety check results"></div>
+          </div>
+
+          <div class="ledger-divider">
+            <h3>What left my browser</h3>
+            <p class="panel-lead">Live session log of every approved, declined, or blocked contact—recording field names only, never your private values.</p>
+          </div>
+          <div id="ledger" class="ledger-list" role="log" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <!-- Panel 3: Kiosk-Safe Printable Action Plan -->
+      <section id="panel-plan" class="tab-panel print-only-visible" role="tabpanel" aria-labelledby="tab-plan" hidden>
+        <div class="panel-card plan-card">
+          <div class="panel-header-row no-print">
+            <div>
+              <h2>My takeaway action plan</h2>
+              <p class="panel-lead">Designed for shared library or shelter computers: printing outputs <strong>only</strong> this clean step sheet—never your private profile or chat.</p>
+            </div>
+          </div>
+          <div class="plan-toolbar no-print">
+            <button id="preview-plan" type="button" class="chip-btn">Load sample plan</button>
+            <button id="print-plan" type="button" class="btn-primary-sm">Print / Save PDF (plan only)</button>
+          </div>
+          <div id="plan-output" role="region" aria-live="polite"></div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Right Column: Conversational Concierge -->
+    <section id="assistant-first" class="chat-pane no-print" aria-label="Front Door assistant">
+      <div class="chat-welcome">
+        <div class="scenario-header">
+          <span class="eyebrow">Start Here &middot; One Intake, Multiple Independent Sites</span>
+          <h1>Tell Front Door what is going on</h1>
+        </div>
+        <div id="sample-prompts" class="scenario-grid" aria-label="Sample situations"></div>
+      </div>
+
+      <div class="assistant-shell">
 <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
   <h2 id="assistant-heading">Ask Front Door</h2>
   <p>Describe your situation. Front Door asks the services for you and writes a short plan. It asks your OK before it contacts each one.</p>
@@ -57,69 +173,17 @@
   </div>
 </section>
 
+      </div>
     </section>
-
-    <div class="two-col">
-      <section class="card" aria-labelledby="profile-heading">
-        <div class="section-head">
-          <div>
-            <span class="step-tag">1 &middot; Local Profile</span>
-            <h2 id="profile-heading">About you <small>(stays on this device)</small></h2>
-          </div>
-        </div>
-        <p class="section-sub">Every field is optional and stored only in this browser's local storage. Saving a fact here does <strong>not</strong> share it.</p>
-        <div id="profile" class="profile-grid"></div>
-        <div class="action-row">
-          <button id="fill-sample" type="button" class="btn-secondary">Fill sample household (stays local)</button>
-          <button id="erase" type="button" class="btn-danger-outline">Erase everything on this device</button>
-        </div>
-      </section>
-
-      <section class="card" aria-labelledby="matrix-heading">
-        <div class="section-head">
-          <div>
-            <span class="step-tag">2 &middot; Per-Service Permissions</span>
-            <h2 id="matrix-heading">Who can see what</h2>
-          </div>
-        </div>
-        <p class="section-sub">A service only ever receives a fact if that service asks for it <strong>and</strong> its box is ticked below. Private facts start switched off.</p>
-        <div id="matrix" class="matrix-grid"></div>
-      </section>
-    </div>
-
-    <div class="two-col">
-      <section class="card" aria-labelledby="ledger-heading">
-        <div class="section-head">
-          <div>
-            <span class="step-tag">3 &middot; Disclosure Log</span>
-            <h2 id="ledger-heading">What left my browser</h2>
-          </div>
-        </div>
-        <p class="section-sub">Every approved, declined, or blocked contact is recorded here for this tab session—showing field names only, never private values.</p>
-        <div id="ledger" class="ledger-list" role="log" aria-live="polite"></div>
-      </section>
-
-      <section id="safety-section" class="card" aria-labelledby="safety-heading">
-        <div class="section-head">
-          <div>
-            <span class="step-tag">4 &middot; Fail-Closed Guardrails</span>
-            <h2 id="safety-heading">Safety &amp; refusal checks</h2>
-          </div>
-        </div>
-        <p class="section-sub">Test Front Door's browser runtime and disclosure guard against unlisted origins, broken networks, circular loops, runaway budgets, and private-fact leaks (no API key required).</p>
-        <div id="safety-controls" class="safety-buttons"></div>
-        <div id="safety-results" class="safety-results" role="region" aria-live="polite" aria-label="Safety check results"></div>
-      </section>
-    </div>
   </main>
 
-  <footer class="site-footer">
-    <div class="container footer-inner">
+  <footer class="site-footer no-print">
+    <div class="shell footer-inner">
       <div>
-        <strong>Open Door (Front Door)</strong> &middot; Conforming Open Agentic Web site running client-side in your browser.
+        <strong>Open Door (Front Door)</strong> &middot; Client-side multi-agent runtime &middot; Zero-key publisher-funded AI with optional BYOK.
       </div>
       <div class="footer-links">
-        <span>Public spec artifacts:</span>
+        <span>Open Agentic Web artifacts:</span>
         <a href="./agent-manifest.json">agent-manifest.json</a>
         <a href="./front_door.network.json">front_door.network.json</a>
         <a href="./links.json">links.json</a>

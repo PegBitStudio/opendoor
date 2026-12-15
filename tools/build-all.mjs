@@ -46,7 +46,7 @@ for (const id of fs.readdirSync(path.join(ROOT, "sites"))) {
   const { code, out } = run(args);
   const lines = out.split("\n").filter((l) => /^(ERROR|WARNING|OK):/.test(l));
   console.log(`${code === 0 ? "ok  " : "FAIL"} ${id}`);
-  for (const line of lines.filter((l) => !l.includes('No "cruse" block'))) {
+  for (const line of lines) {
     console.log("     " + line);
   }
   failed ||= code !== 0;

@@ -175,6 +175,82 @@ export class App {
   static page = new ServicePage();
 }
 
+const OPTION_LABELS = {
+  harbor: "Harbor District",
+  north: "North Alder Bay",
+  hill: "Hillside",
+  other: "Other / Outside area",
+  child: "Child / Youth",
+  adult: "Adult (18–64)",
+  senior: "Senior (65+)",
+  routine: "Routine checkup",
+  mental_health: "Mental health",
+  vaccine: "Vaccines",
+  urgent: "Urgent symptoms",
+  yes: "Yes",
+  no: "No (uninsured)",
+  housing: "Housing / eviction",
+  work: "Work / wages",
+  benefits: "Benefits",
+  family: "Family",
+  immigration: "Immigration referral",
+  low: "Low income",
+  not_low: "Above low-income limit",
+  medical: "Clinic / pharmacy",
+  food: "Food bank",
+  legal: "Legal aid",
+  none: "No mobility aid",
+  walker: "Walker / cane",
+  wheelchair: "Wheelchair van",
+};
+
+const PEER_SITES = [
+  { id: "alder_bay_food_bank", short: "Food Bank", local: "http://127.0.0.1:8091", pub: "https://opendoor-alderbayfoodbank.vercel.app" },
+  { id: "alder_bay_clinic", short: "Walk-In Clinic", local: "http://127.0.0.1:8092", pub: "https://opendoor-alderbayclinic.vercel.app" },
+  { id: "alder_bay_legal_aid", short: "Legal Aid", local: "http://127.0.0.1:8093", pub: "https://opendoor-alderbaylegalaid.vercel.app" },
+  { id: "alder_bay_rides", short: "Community Rides", local: "http://127.0.0.1:8094", pub: "https://opendoor-alderbayrides.vercel.app" },
+];
+
+function prettyOption(field, option) {
+  const raw = String(option);
+  if (field.id === "household_size") {
+    return raw === "1" ? "1 person" : raw + " people";
+  }
+  if (OPTION_LABELS[raw]) {
+    return OPTION_LABELS[raw];
+  }
+  return raw.replaceAll("_", " ").replace(/^\\w/, (c) => c.toUpperCase());
+}
+
+const STATUS_TITLES = {
+  likely_eligible: "Likely a good fit for you",
+  need_more_information: "Select the options above to check fit",
+  not_eligible_here: "Outside this service's rules — see referral below",
+};
+
+function setupEcosystemNav() {
+  const host = globalThis.location?.hostname || "";
+  const isLocal = host === "localhost" || host === "127.0.0.1";
+  const hubLink = document.querySelector("#hub-back-link");
+  if (hubLink && isLocal) {
+    hubLink.href = "http://localhost:8090";
+  }
+  const nav = document.querySelector("#sibling-links");
+  if (!nav) {
+    return;
+  }
+  for (const peer of PEER_SITES) {
+    const a = document.createElement("a");
+    a.href = isLocal ? peer.local : peer.pub;
+    a.className = "peer-pill" + (peer.id === SiteData.SERVICE.id ? " is-current" : "");
+    a.textContent = peer.short;
+    if (peer.id === SiteData.SERVICE.id) {
+      a.setAttribute("aria-current", "page");
+    }
+    nav.append(a);
+  }
+}
+
 /** Build the page's eligibility form from the fields this service asks for. */
 function buildForm() {
   const form = document.querySelector("#check-form");
@@ -182,53 +258,137 @@ function buildForm() {
   if (!form || !out) {
     return;
   }
-  for (const field of SiteData.SERVICE.fields) {
-    const label = document.createElement("label");
-    label.textContent = field.label;
-    const select = document.createElement("select");
-    select.name = field.id;
-    const blank = document.createElement("option");
-    blank.value = "";
-    blank.textContent = "Prefer not to say";
-    select.append(blank);
-    for (const option of field.options) {
-      const el = document.createElement("option");
-      el.value = String(option);
-      el.textContent = String(option).replaceAll("_", " ");
-      select.append(el);
-    }
-    label.append(select);
-    form.append(label);
-  }
-  const button = document.createElement("button");
-  button.type = "submit";
-  button.textContent = "Check likely fit";
-  form.append(button);
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
+
+  const runCheck = () => {
     const answers = {};
+    let anySelected = false;
     for (const field of SiteData.SERVICE.fields) {
       const raw = form.elements[field.id].value;
+      if (raw !== "") {
+        anySelected = true;
+      }
       answers[field.id] = field.type === "integer" && raw !== "" ? Number(raw) : raw;
+    }
+    if (!anySelected) {
+      out.replaceChildren();
+      out.className = "";
+      return;
     }
     const result = App.page.checkEligibility(answers);
     out.replaceChildren();
     out.className = "result-box " + result.status;
     const title = document.createElement("p");
     title.className = "status";
-    title.textContent = result.status.replaceAll("_", " ");
+    title.textContent = STATUS_TITLES[result.status] || result.status.replaceAll("_", " ");
     out.append(title);
-    for (const line of [...result.passed, ...result.failed, ...result.missing.map((m) => "Needed: " + m.why)]) {
+    for (const line of result.passed) {
       const p = document.createElement("p");
-      p.textContent = line;
+      p.textContent = "✓ " + line;
+      out.append(p);
+    }
+    for (const line of result.failed) {
+      const p = document.createElement("p");
+      p.textContent = "✕ " + line;
+      out.append(p);
+    }
+    for (const m of result.missing) {
+      const p = document.createElement("p");
+      p.textContent = "• Still needed: " + m.why;
       out.append(p);
     }
     if (result.referral) {
       const p = document.createElement("p");
       p.className = "referral";
-      p.textContent = result.referral;
+      p.textContent = "→ " + result.referral;
       out.append(p);
     }
+  };
+
+  for (const field of SiteData.SERVICE.fields) {
+    const group = document.createElement("div");
+    group.className = "field-block";
+    const label = document.createElement("label");
+    label.className = "field-question";
+    label.setAttribute("for", "ctrl-" + field.id);
+    label.textContent = field.label;
+    group.append(label);
+
+    const select = document.createElement("select");
+    select.name = field.id;
+    select.id = "ctrl-" + field.id;
+    const blank = document.createElement("option");
+    blank.value = "";
+    blank.textContent = "Prefer not to say / not selected";
+    select.append(blank);
+    for (const option of field.options) {
+      const opt = document.createElement("option");
+      opt.value = String(option);
+      opt.textContent = prettyOption(field, option);
+      select.append(opt);
+    }
+
+    if (field.options.length <= 6) {
+      select.className = "sr-select";
+      const pills = document.createElement("div");
+      pills.className = "choice-pills";
+      const syncPills = () => {
+        for (const btn of pills.querySelectorAll("button")) {
+          const active = btn.dataset.val === select.value;
+          btn.classList.toggle("is-selected", active);
+          btn.setAttribute("aria-pressed", String(active));
+        }
+      };
+      for (const option of field.options) {
+        const val = String(option);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "choice-pill";
+        btn.dataset.val = val;
+        btn.setAttribute("aria-pressed", "false");
+        btn.textContent = prettyOption(field, option);
+        btn.addEventListener("click", () => {
+          select.value = select.value === val ? "" : val;
+          syncPills();
+          runCheck();
+        });
+        pills.append(btn);
+      }
+      select.addEventListener("change", () => {
+        syncPills();
+        runCheck();
+      });
+      group.append(pills, select);
+    } else {
+      select.addEventListener("change", runCheck);
+      group.append(select);
+    }
+    form.append(group);
+  }
+
+  const actions = document.createElement("div");
+  actions.className = "form-actions";
+  const button = document.createElement("button");
+  button.type = "submit";
+  button.className = "submit-btn";
+  button.textContent = "Check likely fit";
+  const reset = document.createElement("button");
+  reset.type = "button";
+  reset.className = "reset-btn";
+  reset.textContent = "Clear answers";
+  reset.addEventListener("click", () => {
+    form.reset();
+    for (const btn of form.querySelectorAll(".choice-pill")) {
+      btn.classList.remove("is-selected");
+      btn.setAttribute("aria-pressed", "false");
+    }
+    out.replaceChildren();
+    out.className = "";
+  });
+  actions.append(button, reset);
+  form.append(actions);
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    runCheck();
   });
 }
 
@@ -241,9 +401,12 @@ async function buildStatus() {
   box.replaceChildren();
   const badge = document.createElement("span");
   badge.className = "live-pill " + status.state;
-  badge.textContent = status.state.toUpperCase();
+  const dot = document.createElement("span");
+  dot.className = "pulse-dot";
+  badge.append(dot, document.createTextNode(status.state.toUpperCase()));
   const text = document.createElement("span");
-  text.textContent = (status.note ? status.note + " " : "") + "(" + status.advice + ")";
+  text.className = "live-note";
+  text.textContent = (status.note ? status.note + " " : "") + "· " + status.advice;
   box.append(badge, text);
   box.className = "live " + status.state;
 }
@@ -259,17 +422,23 @@ function buildFacts() {
   }
   for (const h of s.hours) {
     const li = document.createElement("li");
-    const day = document.createElement("strong");
-    day.textContent = h.day + ": ";
-    li.append(day, document.createTextNode(h.open));
+    li.className = "schedule-row";
+    const day = document.createElement("span");
+    day.className = "schedule-day";
+    day.textContent = h.day;
+    const open = document.createElement("span");
+    open.className = "schedule-hours";
+    open.textContent = h.open;
+    li.append(day, open);
     hours.append(li);
   }
   for (const o of s.offerings) {
     const li = document.createElement("li");
+    li.className = "offer-tile";
     const name = document.createElement("strong");
     name.textContent = o.name;
-    const detail = document.createElement("span");
-    detail.textContent = " — " + o.detail;
+    const detail = document.createElement("p");
+    detail.textContent = o.detail;
     li.append(name, detail);
     offers.append(li);
   }
@@ -287,10 +456,35 @@ function buildFacts() {
   }
 }
 
+function buildPrompts() {
+  const root = document.querySelector("#sample-prompts");
+  if (!root) {
+    return;
+  }
+  for (const query of SiteData.SERVICE.sampleQueries || []) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "prompt-chip";
+    btn.textContent = query;
+    btn.addEventListener("click", () => {
+      const input = document.querySelector("#agent-app .ns-input");
+      if (!input) {
+        return;
+      }
+      input.value = query;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.focus();
+    });
+    root.append(btn);
+  }
+}
+
 if (typeof document !== "undefined") {
+  setupEcosystemNav();
   buildFacts();
   buildForm();
   buildStatus();
+  buildPrompts();
 }
 `;
 
@@ -358,7 +552,8 @@ import { Eligibility } from "../js/eligibility.js";
 import { Status } from "../js/status.js";
 
 class BridgeActions {
-  /** The sites allowed to call these reads, as exact origins. */
+  /** Public stateless reads (hours, offerings, status, deterministic rules) are open to every agentic site. */
+  static EVERY_SITE = ["*"];
   static CALLERS = ${js([hub])};
 
   static registerActions(actions) {
@@ -367,7 +562,7 @@ class BridgeActions {
       description: "Read this service's public facts: what it offers, hours, address, phone, what to bring, what it cannot do, and which fields it asks for when checking eligibility. Changes nothing.",
       effect: "read",
       availability: "bridge",
-      callerOrigins: BridgeActions.CALLERS,
+      callerOrigins: BridgeActions.EVERY_SITE,
       inputSchema: { type: "object", properties: {}, additionalProperties: false },
       execute: BridgeActions.readState,
     });
@@ -376,7 +571,7 @@ class BridgeActions {
       description: "Check whether the visitor is likely eligible using only the optional fields listed. Leave out any field the visitor did not share. Changes nothing and stores nothing.",
       effect: "read",
       availability: "bridge",
-      callerOrigins: BridgeActions.CALLERS,
+      callerOrigins: BridgeActions.EVERY_SITE,
       inputSchema: {
         type: "object",
         additionalProperties: false,
@@ -421,9 +616,13 @@ function hocon(service) {
     },
     "llm_config": { "model_name": "alibaba/qwen3.8-flash" },
     "max_steps": 12,
+    "cruse": { "version": 1 },
     "commondefs": {
         "replacement_strings": {
             "site_name": ${JSON.stringify(service.name)},
+            "cruse_rules": """
+PRESENTATION: Reply in short Markdown; a Markdown table needs no tool call. Use render_cruse with {"version":1,"components":[...]} only when a choice, a form or an info summary card helps. Give each component a stable id.
+""",
             "grounding_rules": """
 Facts come only from website_* tool results and from this conversation.
 If a result does not contain a fact, say you do not know. Do not guess.
@@ -459,6 +658,7 @@ How to work:
 - For facts about the service, call website_get_service_state.
 - For whether the visitor is likely eligible, ask ${id}_eligibility with the facts the visitor shared. Pass only fields the service asks for.
 - Reply in short, plain language. Keep it kind and practical.
+{cruse_rules}
 """,
             "tools": ["website_get_service_state", "${id}_eligibility"]
         },
@@ -562,81 +762,93 @@ function indexHtml(service, assistantSection, hub) {
   <script type="module" src="site.js"></script>
 </head>
 <body>
-  <div class="demo-banner" role="note">
-    <div class="container demo-inner">
-      <div class="demo-left">
-        <span class="demo-pill">Demo</span>
-        <span>Independent community site in fictional <strong>Alder Bay</strong>. Not a real service.</span>
-      </div>
-      <a class="hub-link" href="${hub}">&larr; Open Front Door (multi-service private guide)</a>
+  <nav class="ecosystem-bar" aria-label="Alder Bay Open Door ecosystem">
+    <div class="shell eco-inner">
+      <a id="hub-back-link" class="hub-link" href="${hub}">&larr; Front Door Guide</a>
+      <div id="sibling-links" class="sibling-links"></div>
+      <span class="demo-tag">Alder Bay Demo &middot; Fictional Service</span>
     </div>
-  </div>
+  </nav>
 
-  <header class="site-header">
-    <div class="container">
-      <div class="brand-row">
-        <div class="brand-mark" aria-hidden="true">${initials}</div>
-        <div>
-          <p class="eyebrow">Alder Bay Independent Agentic Website</p>
-          <h1>${service.name}</h1>
+  <header class="hero">
+    <div class="shell hero-inner">
+      <div class="hero-main">
+        <div class="brand-row">
+          <div class="brand-mark" aria-hidden="true">${initials}</div>
+          <div>
+            <p class="eyebrow">Independent Community Organization &middot; Open Agentic Website</p>
+            <h1>${service.name}</h1>
+          </div>
+        </div>
+        <p class="tagline">${service.tagline}</p>
+        <p class="about-lead">${service.about}</p>
+        <div id="contact" class="contact-bar">
+          <span class="contact-chip"><strong>Address:</strong> ${service.address}</span>
+          <span class="contact-chip"><strong>Phone:</strong> ${service.phone}</span>
         </div>
       </div>
-      <p class="tagline">${service.tagline}</p>
-      <div id="contact" class="contact-bar">
-        <span class="contact-chip"><strong>Location:</strong> ${service.address}</span>
-        <span class="contact-chip"><strong>Phone:</strong> ${service.phone}</span>
+      <div class="hero-status-wrap">
+        <div id="live-status" class="live" role="status">Checking live status...</div>
       </div>
-      <div id="live-status" class="live" role="status">Checking live status...</div>
     </div>
   </header>
 
-  <main class="container main-stack">
-    <div class="info-grid">
-      <section class="card">
-        <h2>About &amp; hours</h2>
-        <p>${service.about}</p>
-        <h3>Opening hours</h3>
-        <ul id="hours" class="clean-list"></ul>
+  <main class="shell service-workspace">
+    <!-- Left Column: Instant Fit Checker + Offerings + Schedule & Checklist -->
+    <div class="guide-col">
+      <section class="card check-card" aria-labelledby="fit-heading">
+        <span class="eyebrow">Instant Private Self-Check</span>
+        <h2 id="fit-heading">Does this service fit your situation?</h2>
+        <p class="sub">Tap any option below. This runs locally in your browser—nothing is saved or sent anywhere.</p>
+        <form id="check-form"></form>
+        <div id="check-result" role="status"></div>
       </section>
 
-      <section class="card">
-        <h2>What we offer</h2>
-        <ul id="offerings" class="offer-list"></ul>
+      <section class="card" aria-labelledby="offer-heading">
+        <span class="eyebrow">Programs &amp; Support</span>
+        <h2 id="offer-heading">What we offer</h2>
+        <ul id="offerings" class="offer-grid"></ul>
       </section>
 
-      <section class="card">
-        <h2>What to bring &amp; notes</h2>
-        <ul id="bring" class="clean-list"></ul>
+      <section class="card" aria-labelledby="visit-heading">
+        <span class="eyebrow">Before You Visit</span>
+        <h2 id="visit-heading">Hours, what to bring &amp; service limits</h2>
+        <ul id="hours" class="schedule-list"></ul>
         <p class="service-notes">${service.notes}</p>
-      </section>
-
-      <section class="card">
-        <h2>What we cannot do</h2>
-        <ul id="cannot" class="clean-list muted-list"></ul>
+        <div class="two-lists">
+          <div class="list-box bring-box">
+            <h3>What to bring</h3>
+            <ul id="bring" class="clean-list"></ul>
+          </div>
+          <div class="list-box limit-box">
+            <h3>Outside our scope</h3>
+            <ul id="cannot" class="clean-list muted-list"></ul>
+          </div>
+        </div>
         ${emergencyBanner}
       </section>
     </div>
 
-    <section class="card check-card">
-      <div class="check-head">
-        <div>
-          <span class="eyebrow">Local Deterministic Rule Check</span>
-          <h2>Check if this service likely fits you</h2>
-          <p class="sub">Every question is optional. Answers stay in your browser tab—nothing is stored or sent to a server.</p>
+    <!-- Right Column: Sticky Service Assistant -->
+    <aside class="assistant-col" aria-label="${service.name} assistant">
+      <section class="card assistant-card">
+        <div class="assistant-intro">
+          <span class="eyebrow">On-Device Service Assistant</span>
+          <h2>Ask ${service.name}</h2>
+          <p class="sub">Ask about hours, offerings, or eligibility. Share as little as you like.</p>
         </div>
-      </div>
-      <form id="check-form"></form>
-      <div id="check-result" role="status"></div>
-    </section>
-
-    <section class="card assistant-card">
+        <div class="prompt-bar">
+          <span class="prompt-label">Tap a question to fill chat:</span>
+          <div id="sample-prompts" class="prompt-chips"></div>
+        </div>
 ${assistantSection}
-    </section>
+      </section>
+    </aside>
   </main>
 
   <footer class="site-footer">
-    <div class="container footer-inner">
-      <div><strong>${service.name}</strong> &middot; Shares read-only eligibility &amp; status bridges with Front Door.</div>
+    <div class="shell footer-inner">
+      <div><strong>${service.name}</strong> &middot; Public read-only status &amp; eligibility bridges open to any agentic site.</div>
       <div class="footer-links">
         <span>Public artifacts:</span>
         <a href="./agent-manifest.json">agent-manifest.json</a>
@@ -664,65 +876,108 @@ function generate(file) {
     .replace("Ask <Site name>", `Ask ${service.name}`)
     .replace("TODO: one sentence on what the assistant can do here.", "Ask about what we offer, our hours, and whether we are likely a fit. You choose what to share, and you can skip anything.");
   write(path.join(out, "index.html"), indexHtml(service, section, hubOrigin));
-  write(path.join(out, "styles.css"), `:root{--svc:${service.color};--ns-primary:${service.color};--ns-accent:${service.color};--ns-bg:#fff;--ns-text:#191d26;--border:#dde1ec;--canvas:#f6f7fa}
+  write(path.join(out, "styles.css"), `:root{--svc:${service.color};--svc-soft:color-mix(in srgb,${service.color} 9%,#f7f5ef);--svc-border:color-mix(in srgb,${service.color} 26%,#dcd8ce);--ns-primary:${service.color};--ns-accent:${service.color};--ns-bg:#fff;--ns-text:#171d26;--border:#dfdcd2;--canvas:#f4f2ec;--muted:#555e6d}
 *,*::before,*::after{box-sizing:border-box}
-body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;background:var(--canvas);color:#191d26;line-height:1.55;-webkit-font-smoothing:antialiased}
-.container{max-width:64rem;margin:0 auto;padding:0 1.25rem}
-.demo-banner{background:#fff8e1;border-bottom:1px solid #ead18b;color:#4f3b06;font-size:.87rem;padding:.45rem 0}
-.demo-inner{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.6rem}
-.demo-left{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
-.demo-pill{background:#8a6100;color:#fff;font-size:.71rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:.1rem .46rem;border-radius:999px}
-.hub-link{color:#2b2978;font-weight:700;text-decoration:none;background:#fff;border:1px solid #d8c68e;padding:.18rem .6rem;border-radius:6px;font-size:.83rem}
-.hub-link:hover{text-decoration:underline}
-.site-header{background:#fff;border-bottom:1px solid var(--border);padding:1.05rem 0 .95rem}
-.brand-row{display:flex;align-items:center;gap:.8rem}
-.brand-mark{width:2.45rem;height:2.45rem;border-radius:10px;background:var(--svc);color:#fff;font-weight:800;font-size:.95rem;display:grid;place-items:center;flex-shrink:0}
-.eyebrow{margin:0;font-size:.74rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--svc)}
-h1{margin:0;font-size:1.58rem;line-height:1.18;color:#191d26}
-.tagline{margin:.35rem 0 0;font-size:.96rem;color:#353d4f}
-.contact-bar{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.6rem}
-.contact-chip{background:#f5f6fa;border:1px solid var(--border);border-radius:8px;padding:.2rem .6rem;font-size:.84rem}
-.live{margin-top:.6rem;padding:.45rem .78rem;border-radius:9px;border:1px solid #d5dae6;border-left:5px solid #767f94;background:#f4f5f8;display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;font-size:.87rem}
-.live.open{border-left-color:#1f6838;background:#ebf6ee;border-color:#c6e3ce}
-.live.limited{border-left-color:#9a4f12;background:#fef6ec;border-color:#edd3b4}
-.live.closed,.live.unknown{border-left-color:#a8201a;background:#fdf2f2;border-color:#ebcbc9}
-.live-pill{font-size:.71rem;font-weight:800;letter-spacing:.04em;padding:.1rem .45rem;border-radius:4px;color:#fff;background:#5e6678}
-.live-pill.open{background:#1f6838}
+body{margin:0;font-family:"Inter","Segoe UI",system-ui,-apple-system,sans-serif;background:var(--canvas);color:#171d26;line-height:1.52;-webkit-font-smoothing:antialiased}
+.shell{max-width:84rem;margin:0 auto;padding:0 1.25rem}
+.ecosystem-bar{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--border);padding:.45rem 0}
+.eco-inner{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap}
+.hub-link{display:inline-flex;align-items:center;gap:.35rem;background:#1e3a5f;color:#fff;font-weight:700;font-size:.8rem;text-decoration:none;padding:.32rem .75rem;border-radius:999px;transition:filter .15s}
+.hub-link:hover{filter:brightness(.92)}
+.sibling-links{display:flex;flex-wrap:wrap;gap:.35rem}
+.peer-pill{text-decoration:none;color:#333c4d;background:#f7f6f2;border:1px solid var(--border);padding:.22rem .65rem;border-radius:999px;font-size:.79rem;font-weight:600;transition:all .15s}
+.peer-pill:hover{border-color:var(--svc);background:#fff}
+.peer-pill.is-current{background:var(--svc-soft);border-color:var(--svc);color:var(--svc);font-weight:700}
+.demo-tag{background:#fef3c7;color:#7c4a03;border:1px solid #edd08a;font-size:.69rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:.1rem .48rem;border-radius:999px}
+.hero{background:linear-gradient(180deg,var(--svc-soft) 0%,#f8f6f0 100%);border-bottom:1px solid var(--border);padding:1.35rem 0 1.2rem}
+.hero-inner{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(18rem,.85fr);gap:1.25rem;align-items:center}
+.brand-row{display:flex;align-items:center;gap:.85rem}
+.brand-mark{width:2.85rem;height:2.85rem;border-radius:12px;background:var(--svc);color:#fff;font-weight:800;font-size:1.05rem;display:grid;place-items:center;box-shadow:0 4px 12px color-mix(in srgb,var(--svc) 28%,transparent);flex-shrink:0}
+.eyebrow{margin:0;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--svc)}
+h1{margin:.08rem 0 0;font-size:1.78rem;line-height:1.15;letter-spacing:-.02em;color:#151b24}
+.tagline{margin:.45rem 0 0;font-size:1.04rem;font-weight:600;color:#273040}
+.about-lead{margin:.35rem 0 0;font-size:.91rem;color:#444d5e;max-width:46rem}
+.contact-bar{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.75rem}
+.contact-chip{background:#fff;border:1px solid var(--border);border-radius:999px;padding:.24rem .72rem;font-size:.82rem;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+.live{padding:.8rem .95rem;border-radius:13px;border:1px solid #d5dae6;border-left:5px solid #767f94;background:#fff;display:flex;flex-direction:column;align-items:flex-start;gap:.4rem;font-size:.86rem;box-shadow:0 4px 14px rgba(18,24,36,.05)}
+.live.open{border-left-color:#1b653e;border-color:#bfe0cc;background:#f4fbf6}
+.live.limited{border-left-color:#9a4f12;border-color:#ebd0b0;background:#fffaf3}
+.live.closed,.live.unknown{border-left-color:#9f221c;border-color:#e8c4c2;background:#fdf4f4}
+.live-pill{display:inline-flex;align-items:center;gap:.38rem;font-size:.71rem;font-weight:800;letter-spacing:.05em;padding:.14rem .52rem;border-radius:999px;color:#fff;background:#5e6678}
+.live-pill.open{background:#1b653e}
 .live-pill.limited{background:#9a4f12}
-.live-pill.closed,.live-pill.unknown{background:#a8201a}
-.main-stack{padding:.95rem 1.25rem 2rem;display:grid;gap:.9rem}
-.info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem}
-.card{background:#fff;border:1px solid var(--border);border-radius:12px;padding:.95rem 1.1rem;box-shadow:0 1px 3px rgba(18,23,38,.04)}
+.live-pill.closed,.live-pill.unknown{background:#9f221c}
+.pulse-dot{width:.44rem;height:.44rem;border-radius:50%;background:#fff;opacity:.92}
+.live-note{color:#28303f;line-height:1.4}
+.service-workspace{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(22rem,.92fr);gap:1.25rem;padding-top:1.2rem;padding-bottom:2.2rem;align-items:start}
+.guide-col{display:grid;gap:1.05rem}
+.assistant-col{position:sticky;top:4.2rem}
+.card{background:#fff;border:1px solid var(--border);border-radius:16px;padding:1.15rem 1.25rem;box-shadow:0 6px 20px rgba(20,26,36,.05)}
+.check-card{border-top:4px solid var(--svc)}
 .assistant-card{border-top:4px solid var(--svc)}
-h2{margin:.1rem 0 .55rem;font-size:1.2rem;color:#191d26}
-h3{margin:.9rem 0 .35rem;font-size:.95rem;color:#353d4f}
-.sub,.service-notes{font-size:.89rem;color:#4f586b;margin:.35rem 0 0}
-.clean-list,.offer-list{margin:.35rem 0 0;padding-left:1.15rem;display:grid;gap:.32rem;font-size:.92rem}
-.muted-list{color:#464f62}
-.emergency-callout{margin:.75rem 0 0;padding:.5rem .7rem;background:#fdf2f2;border:1px solid #ebcbc9;border-radius:8px;font-size:.85rem;color:#7a1610}
-form#check-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:.75rem;margin-top:.85rem;align-items:end}
-label{display:grid;gap:.28rem;font-weight:600;font-size:.88rem}
-select,button{font:inherit;font-size:.9rem;padding:.45rem .65rem;border-radius:8px}
-select{border:1px solid #c7cede;background:#fff;width:100%}
-button{background:var(--svc);color:#fff;border:1px solid transparent;font-weight:600;cursor:pointer}
-button:hover{filter:brightness(.93)}
-.result-box{margin-top:.85rem;padding:.7rem .9rem;border-radius:9px;border:1px solid var(--border);border-left:4px solid #6b7385;background:#f8f9fc;font-size:.9rem}
-.result-box.likely_eligible{border-left-color:#1f6838;background:#ebf6ee;border-color:#c6e3ce}
-.result-box.need_more_information{border-left-color:#9a4f12;background:#fef6ec;border-color:#edd3b4}
-.result-box.not_eligible_here{border-left-color:#a8201a;background:#fdf2f2;border-color:#ebcbc9}
-.result-box p{margin:.22rem 0}
-.status{font-weight:800;text-transform:uppercase;font-size:.82rem;letter-spacing:.04em}
-.referral{font-weight:600}
+h2{margin:.12rem 0 .4rem;font-size:1.2rem;letter-spacing:-.01em;color:#151b24}
+h3{margin:0 0 .4rem;font-size:.88rem;text-transform:uppercase;letter-spacing:.04em;color:#353e50}
+.sub,.service-notes{font-size:.86rem;color:var(--muted);margin:.2rem 0 0}
+.service-notes{margin:.65rem 0;padding:.5rem .7rem;background:#faf9f5;border-radius:8px;border:1px solid #ece9df;color:#363f50}
+form#check-form{display:grid;gap:.85rem;margin-top:.85rem}
+.field-block{display:grid;gap:.38rem}
+.field-question{font-weight:700;font-size:.88rem;color:#1c2330}
+.sr-select{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.choice-pills{display:flex;flex-wrap:wrap;gap:.4rem}
+button.choice-pill{font:inherit;font-size:.82rem;font-weight:600;padding:.38rem .78rem;border-radius:999px;border:1px solid #cfcCC2;background:#faf9f6;color:#232b38;cursor:pointer;transition:all .14s ease}
+button.choice-pill:hover{border-color:var(--svc);background:var(--svc-soft)}
+button.choice-pill.is-selected{background:var(--svc);border-color:var(--svc);color:#fff;box-shadow:0 2px 6px color-mix(in srgb,var(--svc) 28%,transparent)}
+form#check-form select:not(.sr-select){font:inherit;font-size:.88rem;padding:.45rem .65rem;border-radius:9px;border:1px solid #c9c6bc;background:#faf9f6;max-width:16rem}
+.form-actions{display:flex;flex-wrap:wrap;gap:.5rem;padding-top:.2rem}
+button.submit-btn{font:inherit;font-size:.84rem;font-weight:700;padding:.45rem .95rem;border-radius:9px;background:var(--svc);color:#fff;border:1px solid var(--svc);cursor:pointer}
+button.submit-btn:hover{filter:brightness(.93)}
+button.reset-btn{font:inherit;font-size:.82rem;font-weight:600;padding:.45rem .8rem;border-radius:9px;background:#fff;color:var(--muted);border:1px solid var(--border);cursor:pointer}
+button.reset-btn:hover{border-color:#999;color:#171d26}
+.result-box{margin-top:.85rem;padding:.75rem .95rem;border-radius:11px;border:1px solid var(--border);border-left:4px solid #6b7385;background:#f8f9fc;font-size:.87rem}
+.result-box.likely_eligible{border-left-color:#1b653e;background:#eaf5ef;border-color:#b8dcc7}
+.result-box.need_more_information{border-left-color:#9a4f12;background:#fdf5ea;border-color:#ebd0b0}
+.result-box.not_eligible_here{border-left-color:#9f221c;background:#fcf1f0;border-color:#e7c1be}
+.result-box p{margin:.24rem 0}
+.status{font-weight:800;font-size:.88rem;color:#151b24}
+.referral{font-weight:700;margin-top:.4rem!important}
+.offer-grid{list-style:none;margin:.65rem 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(13.5rem,1fr));gap:.65rem}
+.offer-tile{border:1px solid #e7e4db;background:#faf9f6;border-radius:11px;padding:.7rem .85rem}
+.offer-tile strong{display:block;font-size:.9rem;color:#171d26;margin-bottom:.18rem}
+.offer-tile p{margin:0;font-size:.83rem;color:#4a5365}
+.schedule-list{list-style:none;margin:.55rem 0 0;padding:0;border:1px solid #eae7de;border-radius:10px;overflow:hidden}
+.schedule-row{display:flex;justify-content:space-between;align-items:center;gap:.75rem;padding:.48rem .78rem;background:#faf9f6;font-size:.86rem}
+.schedule-row+.schedule-row{border-top:1px solid #eae7de}
+.schedule-day{font-weight:700;color:#1c2330}
+.schedule-hours{color:#3c4557;font-weight:500}
+.two-lists{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;margin-top:.65rem}
+.list-box{border:1px solid #eae7de;border-radius:10px;padding:.65rem .8rem;background:#fcfcfa}
+.bring-box{background:#f7fbf8;border-color:#d4e8dc}
+.clean-list{margin:0;padding-left:1.1rem;display:grid;gap:.26rem;font-size:.84rem}
+.muted-list{color:#4d5668}
+.emergency-callout{margin:.75rem 0 0;padding:.55rem .75rem;background:#fcf1f0;border:1px solid #e7c1be;border-radius:9px;font-size:.83rem;color:#7a1610}
+.assistant-intro{margin-bottom:.65rem}
+.prompt-bar{display:grid;gap:.35rem;padding-bottom:.7rem;margin-bottom:.7rem;border-bottom:1px solid #eae7de}
+.prompt-label{font-size:.76rem;font-weight:700;color:var(--muted)}
+.prompt-chips{display:flex;flex-wrap:wrap;gap:.36rem}
+button.prompt-chip{font:inherit;font-size:.78rem;font-weight:600;background:var(--svc-soft);color:var(--svc);border:1px solid var(--svc-border);border-radius:999px;padding:.24rem .68rem;cursor:pointer;text-align:left;transition:all .14s}
+button.prompt-chip:hover{border-color:var(--svc);filter:brightness(.97)}
 body .assistant{margin-top:0}
-body .assistant>h2{color:var(--svc)}
-body #agent-app{--ns-primary:${service.color};--ns-accent:${service.color};--ns-border:#d7dce8;--ns-msgbg:#f4f6fa}
-body #agent-app.ns-composed-app [data-ns-slot="chat"]{height:520px}
-.site-footer{border-top:1px solid var(--border);background:#fff;padding:1rem 0;font-size:.84rem;color:#525b6e}
+body .assistant>h2,body .assistant>p:not(#assistant-status){display:none}
+body:has(#agent-app.ns-composed-app) #assistant-status{display:none}
+body #agent-app{--ns-primary:${service.color};--ns-accent:${service.color};--ns-border:#dcd9cf;--ns-msgbg:#f4f2ec;--ns-panelbg:#faf9f6}
+body #agent-app .assistant-panels{display:flex;flex-direction:column;gap:.65rem;margin-top:.55rem}
+body #agent-app.ns-composed-app [data-ns-slot="chat"]{height:390px}
+body #agent-app.ns-composed-app [data-ns-slot="chat"]>.ns-chat{min-height:390px;border-radius:13px}
+body #agent-app .ns-agents{padding:.65rem .75rem}
+body #agent-app #ns-anodes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem}
+body #agent-app .ns-anode{padding:.42rem .58rem}
+.site-footer{border-top:1px solid var(--border);background:#ebe8df;padding:.9rem 0;font-size:.81rem;color:var(--muted)}
 .footer-inner{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.7rem}
-.footer-links{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem}
-.footer-links a{color:var(--svc);font-family:ui-monospace,Consolas,monospace;font-size:.81rem;text-decoration:none}
+.footer-links{display:flex;align-items:center;flex-wrap:wrap;gap:.55rem}
+.footer-links a{color:var(--svc);font-family:ui-monospace,Consolas,monospace;font-size:.78rem;text-decoration:none}
 .footer-links a:hover{text-decoration:underline}
-@media(max-width:760px){.info-grid{grid-template-columns:1fr}}
+@media(max-width:1024px){.hero-inner,.service-workspace{grid-template-columns:1fr}.assistant-col{position:static}}
+@media(max-width:600px){.two-lists{grid-template-columns:1fr}}
 ${fs.readFileSync(path.join(tpl, "assistant.css"), "utf8")}
 `);
   write(path.join(out, "js", "site-data.js"), `// This service's facts and eligibility rules. Edit services/${path.basename(file)}, not this file.\nexport class SiteData {\n  static SERVICE = ${js(service)};\n}\n`);

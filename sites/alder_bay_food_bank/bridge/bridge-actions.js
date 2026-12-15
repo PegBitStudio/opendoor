@@ -6,7 +6,8 @@ import { Eligibility } from "../js/eligibility.js";
 import { Status } from "../js/status.js";
 
 class BridgeActions {
-  /** The sites allowed to call these reads, as exact origins. */
+  /** Public stateless reads (hours, offerings, status, deterministic rules) are open to every agentic site. */
+  static EVERY_SITE = ["*"];
   static CALLERS = [
   "https://opendoor-frontdoor.vercel.app"
 ];
@@ -17,7 +18,7 @@ class BridgeActions {
       description: "Read this service's public facts: what it offers, hours, address, phone, what to bring, what it cannot do, and which fields it asks for when checking eligibility. Changes nothing.",
       effect: "read",
       availability: "bridge",
-      callerOrigins: BridgeActions.CALLERS,
+      callerOrigins: BridgeActions.EVERY_SITE,
       inputSchema: { type: "object", properties: {}, additionalProperties: false },
       execute: BridgeActions.readState,
     });
@@ -26,7 +27,7 @@ class BridgeActions {
       description: "Check whether the visitor is likely eligible using only the optional fields listed. Leave out any field the visitor did not share. Changes nothing and stores nothing.",
       effect: "read",
       availability: "bridge",
-      callerOrigins: BridgeActions.CALLERS,
+      callerOrigins: BridgeActions.EVERY_SITE,
       inputSchema: {
         type: "object",
         additionalProperties: false,

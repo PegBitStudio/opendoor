@@ -15,6 +15,7 @@ function memoryStorage() {
   return {
     getItem: (k) => (map.has(k) ? map.get(k) : null),
     setItem: (k, v) => map.set(k, String(v)),
+    removeItem: (k) => map.delete(k),
   };
 }
 globalThis.localStorage = memoryStorage();
@@ -203,17 +204,88 @@ test("safety checks: all 5 spec refusal checks fail closed with visible errors a
   }
 });
 
-test("published files: every service has two or more agents and a matching front agent", () => {
+test("published files: every service has two or more agents, CRUSE enabled, and a matching front agent", () => {
   const sites = fs.readdirSync(path.join(ROOT, "sites"));
   assert.equal(sites.length, 5);
   for (const id of sites) {
     const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "sites", id, "agent-manifest.json"), "utf8"));
     const entry = manifest.networks[0];
     const network = JSON.parse(fs.readFileSync(path.join(ROOT, "sites", id, entry.hocon), "utf8"));
+    assert.deepEqual(network.cruse, { version: 1 }, `${id} enables CRUSE v1`);
     const names = network.tools.map((t) => t.name);
     assert.ok(names.length >= 2, `${id} has ${names.length} agents`);
     assert.ok(names.includes(entry.front_man), `${id} front agent is listed`);
   }
+});
+
+test("bridges: service read bridges are open to every site ('*'), while Front Door shares nothing", async () => {
+  for (const id of ["alder_bay_food_bank", "alder_bay_clinic", "alder_bay_legal_aid", "alder_bay_rides"]) {
+    const mod = await import(new URL(`file:///${ROOT.replaceAll("\\", "/")}/sites/${id}/bridge/bridge-actions.js`).href);
+    const registered = [];
+    mod.registerActions({ register: (def) => registered.push(def) });
+    assert.equal(registered.length, 2, `${id} registers 2 bridge reads`);
+    for (const action of registered) {
+      assert.equal(action.effect, "read");
+      assert.deepEqual(action.callerOrigins, ["*"], `${id}/${action.name} is open to any caller site`);
+    }
+  }
+  const hubBridge = await import(new URL(`file:///${ROOT.replaceAll("\\", "/")}/sites/frontdoor/bridge/bridge-actions.js`).href);
+  const hubShared = [];
+  hubBridge.registerActions({ register: (def) => hubShared.push(def) });
+  assert.equal(hubShared.length, 0, "Front Door never shares private profile actions externally");
+});
+
+test("plan: supports multilingual & extra-simple preferences, sample localization, and full erase", async () => {
+  const { Plan } = await hub("plan.js");
+  Plan.clear();
+  assert.equal(Plan.current(), null);
+  assert.equal(Plan.getPreferences().language, "en");
+
+  Plan.loadSample();
+  assert.match(Plan.current().title, /Action Plan/);
+
+  const switched = Plan.setPreferences({ language: "es", readingLevel: "simple" });
+  assert.equal(switched.ok, true);
+  assert.match(switched.preferences.instructions, /Spanish/);
+  assert.match(switched.preferences.instructions, /under 14 words/);
+  // Sample preview automatically switches language to Spanish
+  assert.match(Plan.current().title, /Plan de Acción/);
+
+  assert.equal(Plan.setPreferences({ language: "klingon" }).ok, false);
+  assert.equal(Plan.publish({ title: "Empty", steps: [] }).ok, false);
+
+  const custom = Plan.publish({
+    title: "Custom Plan",
+    steps: [{ service: "Alder Bay Food Bank", action: "Visit Wednesday 16:00", phone: "555-0141" }],
+  });
+  assert.equal(custom.ok, true);
+  assert.equal(Plan.current().steps.length, 1);
+
+  Plan.clear();
+  assert.equal(Plan.current(), null);
+  assert.equal(Plan.getPreferences().language, "en");
+});
+
+test("starter kit: all published services and template pass schema and WCAG AA 4.5:1 contrast validation", async () => {
+  const { validateServiceConfig, contrastWithWhite } = await import(
+    new URL(`file:///${ROOT.replaceAll("\\", "/")}/tools/new-service.mjs`).href
+  );
+  const files = [
+    path.join(ROOT, "starter-kit", "service.template.json"),
+    ...fs.readdirSync(path.join(ROOT, "services")).filter((n) => n.endsWith(".json")).map((n) => path.join(ROOT, "services", n)),
+  ];
+  for (const file of files) {
+    const cfg = JSON.parse(fs.readFileSync(file, "utf8"));
+    const res = validateServiceConfig(cfg);
+    assert.equal(res.ok, true, `${path.basename(file)}: ${res.errors.join("; ")}`);
+    assert.ok(contrastWithWhite(cfg.color) >= 4.5);
+  }
+  const bad = JSON.parse(fs.readFileSync(files[0], "utf8"));
+  bad.color = "#ffcc00";
+  bad.rules[0].field = "nonexistent_field";
+  const badRes = validateServiceConfig(bad);
+  assert.equal(badRes.ok, false);
+  assert.equal(badRes.errors.length, 2);
 });
 
 test("hub: allowed peers are exactly the catalog's service origins", async () => {

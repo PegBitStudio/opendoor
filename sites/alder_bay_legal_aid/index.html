@@ -9,74 +9,85 @@
   <script type="module" src="site.js"></script>
 </head>
 <body>
-  <div class="demo-banner" role="note">
-    <div class="container demo-inner">
-      <div class="demo-left">
-        <span class="demo-pill">Demo</span>
-        <span>Independent community site in fictional <strong>Alder Bay</strong>. Not a real service.</span>
-      </div>
-      <a class="hub-link" href="https://opendoor-frontdoor.vercel.app">&larr; Open Front Door (multi-service private guide)</a>
+  <nav class="ecosystem-bar" aria-label="Alder Bay Open Door ecosystem">
+    <div class="shell eco-inner">
+      <a id="hub-back-link" class="hub-link" href="https://opendoor-frontdoor.vercel.app">&larr; Front Door Guide</a>
+      <div id="sibling-links" class="sibling-links"></div>
+      <span class="demo-tag">Alder Bay Demo &middot; Fictional Service</span>
     </div>
-  </div>
+  </nav>
 
-  <header class="site-header">
-    <div class="container">
-      <div class="brand-row">
-        <div class="brand-mark" aria-hidden="true">LA</div>
-        <div>
-          <p class="eyebrow">Alder Bay Independent Agentic Website</p>
-          <h1>Alder Bay Legal Aid</h1>
+  <header class="hero">
+    <div class="shell hero-inner">
+      <div class="hero-main">
+        <div class="brand-row">
+          <div class="brand-mark" aria-hidden="true">LA</div>
+          <div>
+            <p class="eyebrow">Independent Community Organization &middot; Open Agentic Website</p>
+            <h1>Alder Bay Legal Aid</h1>
+          </div>
+        </div>
+        <p class="tagline">Free legal help for people on low incomes.</p>
+        <p class="about-lead">Free legal advice and help on housing, work, benefits and family problems for people on a low income. A separate referral desk handles immigration questions on Tuesdays.</p>
+        <div id="contact" class="contact-bar">
+          <span class="contact-chip"><strong>Address:</strong> 7 Court Row, Alder Bay</span>
+          <span class="contact-chip"><strong>Phone:</strong> 555-0188</span>
         </div>
       </div>
-      <p class="tagline">Free legal help for people on low incomes.</p>
-      <div id="contact" class="contact-bar">
-        <span class="contact-chip"><strong>Location:</strong> 7 Court Row, Alder Bay</span>
-        <span class="contact-chip"><strong>Phone:</strong> 555-0188</span>
+      <div class="hero-status-wrap">
+        <div id="live-status" class="live" role="status">Checking live status...</div>
       </div>
-      <div id="live-status" class="live" role="status">Checking live status...</div>
     </div>
   </header>
 
-  <main class="container main-stack">
-    <div class="info-grid">
-      <section class="card">
-        <h2>About &amp; hours</h2>
-        <p>Free legal advice and help on housing, work, benefits and family problems for people on a low income. A separate referral desk handles immigration questions on Tuesdays.</p>
-        <h3>Opening hours</h3>
-        <ul id="hours" class="clean-list"></ul>
+  <main class="shell service-workspace">
+    <!-- Left Column: Instant Fit Checker + Offerings + Schedule & Checklist -->
+    <div class="guide-col">
+      <section class="card check-card" aria-labelledby="fit-heading">
+        <span class="eyebrow">Instant Private Self-Check</span>
+        <h2 id="fit-heading">Does this service fit your situation?</h2>
+        <p class="sub">Tap any option below. This runs locally in your browser—nothing is saved or sent anywhere.</p>
+        <form id="check-form"></form>
+        <div id="check-result" role="status"></div>
       </section>
 
-      <section class="card">
-        <h2>What we offer</h2>
-        <ul id="offerings" class="offer-list"></ul>
+      <section class="card" aria-labelledby="offer-heading">
+        <span class="eyebrow">Programs &amp; Support</span>
+        <h2 id="offer-heading">What we offer</h2>
+        <ul id="offerings" class="offer-grid"></ul>
       </section>
 
-      <section class="card">
-        <h2>What to bring &amp; notes</h2>
-        <ul id="bring" class="clean-list"></ul>
+      <section class="card" aria-labelledby="visit-heading">
+        <span class="eyebrow">Before You Visit</span>
+        <h2 id="visit-heading">Hours, what to bring &amp; service limits</h2>
+        <ul id="hours" class="schedule-list"></ul>
         <p class="service-notes">Immigration questions go to the Tuesday referral desk. You never have to say your immigration status to get help with a housing, work or benefits problem.</p>
-      </section>
-
-      <section class="card">
-        <h2>What we cannot do</h2>
-        <ul id="cannot" class="clean-list muted-list"></ul>
+        <div class="two-lists">
+          <div class="list-box bring-box">
+            <h3>What to bring</h3>
+            <ul id="bring" class="clean-list"></ul>
+          </div>
+          <div class="list-box limit-box">
+            <h3>Outside our scope</h3>
+            <ul id="cannot" class="clean-list muted-list"></ul>
+          </div>
+        </div>
         
       </section>
     </div>
 
-    <section class="card check-card">
-      <div class="check-head">
-        <div>
-          <span class="eyebrow">Local Deterministic Rule Check</span>
-          <h2>Check if this service likely fits you</h2>
-          <p class="sub">Every question is optional. Answers stay in your browser tab—nothing is stored or sent to a server.</p>
+    <!-- Right Column: Sticky Service Assistant -->
+    <aside class="assistant-col" aria-label="Alder Bay Legal Aid assistant">
+      <section class="card assistant-card">
+        <div class="assistant-intro">
+          <span class="eyebrow">On-Device Service Assistant</span>
+          <h2>Ask Alder Bay Legal Aid</h2>
+          <p class="sub">Ask about hours, offerings, or eligibility. Share as little as you like.</p>
         </div>
-      </div>
-      <form id="check-form"></form>
-      <div id="check-result" role="status"></div>
-    </section>
-
-    <section class="card assistant-card">
+        <div class="prompt-bar">
+          <span class="prompt-label">Tap a question to fill chat:</span>
+          <div id="sample-prompts" class="prompt-chips"></div>
+        </div>
 <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
   <h2 id="assistant-heading">Ask Alder Bay Legal Aid</h2>
   <p>Ask about what we offer, our hours, and whether we are likely a fit. You choose what to share, and you can skip anything.</p>
@@ -92,12 +103,13 @@
   </div>
 </section>
 
-    </section>
+      </section>
+    </aside>
   </main>
 
   <footer class="site-footer">
-    <div class="container footer-inner">
-      <div><strong>Alder Bay Legal Aid</strong> &middot; Shares read-only eligibility &amp; status bridges with Front Door.</div>
+    <div class="shell footer-inner">
+      <div><strong>Alder Bay Legal Aid</strong> &middot; Public read-only status &amp; eligibility bridges open to any agentic site.</div>
       <div class="footer-links">
         <span>Public artifacts:</span>
         <a href="./agent-manifest.json">agent-manifest.json</a>

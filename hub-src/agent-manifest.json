@@ -37,7 +37,7 @@
     "available": false,
     "reason": "This is a static bundle; a public MCP facade requires an application host."
   },
-  "theme": { "primary": "#3b3a8f" },
+  "theme": { "primary": "#1e3a5f" },
   "linking": {
     "protocol": "nsdeploy-link/v1",
     "exports": [
@@ -58,6 +58,6 @@
     "version": 1,
     "module": "./site-actions.js",
     "bridge": "./bridge/action-bridge.html",
-    "agentTools": ["list_services", "get_shareable_facts", "save_fact"]
+    "agentTools": ["list_services", "get_shareable_facts", "save_fact", "get_plan_preferences", "publish_action_plan"]
   }
 }

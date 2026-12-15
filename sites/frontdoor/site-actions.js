@@ -1,5 +1,6 @@
-// Front Door's actions. All three change nothing outside this browser. The agent gets
-// only the facts the visitor allowed for one named service, never the whole profile.
+// Front Door's actions. All five stay inside this browser. The agent gets only the facts
+// the visitor allowed for one named service, never the whole profile, and can write a
+// kiosk-safe printable action plan onto the page in the visitor's chosen language.
 import { App } from "./script.js";
 import { Catalog } from "./js/catalog.js";
 import { Fields } from "./js/fields.js";
@@ -9,12 +10,14 @@ class SiteActions {
     actions.register(SiteActions.listAction());
     actions.register(SiteActions.factsAction());
     actions.register(SiteActions.saveAction());
+    actions.register(SiteActions.preferencesAction());
+    actions.register(SiteActions.publishPlanAction());
   }
 
   static listAction() {
     return {
       name: "list_services",
-      description: "List the Alder Bay services Front Door can ask, with the fields each one asks for. Changes nothing. Call it first.",
+      description: "List the Alder Bay services Front Door can ask, with their links and the fields each one asks for. Changes nothing. Call it first.",
       effect: "read",
       inputSchema: { type: "object", properties: {}, additionalProperties: false },
       execute: () => App.page.listServices(),
@@ -51,6 +54,53 @@ class SiteActions {
         },
       },
       execute: (args) => App.page.saveFact(args.field, args.value),
+    };
+  }
+
+  static preferencesAction() {
+    return {
+      name: "get_plan_preferences",
+      description: "Read the visitor's chosen output language (English, Español, Français) and reading level (standard or extra-simple) for your reply and action plan. Changes nothing.",
+      effect: "read",
+      inputSchema: { type: "object", properties: {}, additionalProperties: false },
+      execute: () => App.page.planPreferences(),
+    };
+  }
+
+  static publishPlanAction() {
+    return {
+      name: "publish_action_plan",
+      description: "Place the visitor's final plain-language action plan into the page's printable 'My Action Plan' card so they can print or save it safely without printing any private profile fields.",
+      effect: "write",
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        required: ["title", "steps"],
+        properties: {
+          title: { type: "string", description: "Short heading for the plan in the visitor's chosen language." },
+          reminder: { type: "string", description: "Closing reminder to phone before travelling and note that services are demo services." },
+          steps: {
+            type: "array",
+            minItems: 1,
+            description: "Ordered next steps using only facts returned by the services.",
+            items: {
+              type: "object",
+              additionalProperties: false,
+              required: ["service", "action"],
+              properties: {
+                service: { type: "string", description: "Service name." },
+                action: { type: "string", description: "What to do, in plain language." },
+                when: { type: "string", description: "Hours or booking notice." },
+                where: { type: "string", description: "Address or booking method." },
+                phone: { type: "string", description: "Phone number." },
+                bring: { type: "string", description: "What to bring." },
+                status: { type: "string", description: "Live status and freshness." },
+              },
+            },
+          },
+        },
+      },
+      execute: (args) => App.page.publishPlan(args),
     };
   }
 }
