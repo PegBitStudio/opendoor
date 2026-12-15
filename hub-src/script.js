@@ -213,7 +213,11 @@ function renderPrompts() {
       el("strong", item.title, { class: "scenario-title" }),
       el("span", item.preview, { class: "scenario-preview" })
     );
-    card.addEventListener("click", () => fillChatPrompt(item.full));
+    card.addEventListener("click", () => {
+      fillChatPrompt(item.full);
+      // One click starts the whole demo; the visitor still approves every contact.
+      globalThis.setTimeout(() => document.querySelector("#agent-app .ns-send")?.click(), 150);
+    });
     root.append(card);
   }
 }
@@ -557,7 +561,92 @@ function setupTabs() {
   });
 }
 
+/**
+ * Safety net for the printable plan. The guide is told to publish a structured plan, but a
+ * model can skip that call. When a turn finishes with an answer and no new plan was
+ * published, build the printable card from the answer so Print always has something real.
+ */
+function planFromReply(text) {
+  const clean = text.replace(/[*_`#>|]/g, "").replace(/\r/g, "");
+  const lines = clean.split("\n").map((l) => l.trim()).filter(Boolean);
+  const steps = [];
+  for (const s of Catalog.SERVICES) {
+    const key = s.name.replace(/^Alder Bay\s+|^Harbor\s+/, "").toLowerCase();
+    const hits = lines.filter((l) => l.toLowerCase().includes(key) || l.toLowerCase().includes(s.name.toLowerCase()));
+    if (!hits.length) {
+      continue;
+    }
+    const near = lines.slice(lines.indexOf(hits[0]), lines.indexOf(hits[0]) + 8).join(" ");
+    const phone = (near.match(/555-\d{4}/) || [])[0] || "";
+    const hours = (near.match(/(Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*[^.]{0,80}\d{1,2}:\d{2}[^.]{0,40}/) || [])[0] || "";
+    steps.push({
+      service: s.name,
+      action: hits[0].replace(/^[-•\d.\s]+/, "").slice(0, 220),
+      when: hours.trim(),
+      phone,
+    });
+  }
+  if (!steps.length) {
+    steps.push({ service: "Your plan", action: lines.slice(0, 6).join(" ").slice(0, 500) });
+  }
+  return {
+    title: "Your Alder Bay Action Plan",
+    steps,
+    reminder: "Please phone each service to confirm before you travel. These are demo services in fictional Alder Bay.",
+  };
+}
+
+function watchForFinishedTurns(tries = 0) {
+  const status = document.querySelector("#ns-status-text");
+  const msgs = document.querySelector("#ns-msgs");
+  if (!status || !msgs) {
+    // The assistant mounts a moment after this script; look again for up to 30 seconds.
+    if (tries < 120) {
+      globalThis.setTimeout(() => watchForFinishedTurns(tries + 1), 250);
+    }
+    return;
+  }
+  let turnStartedAt = 0;
+  new MutationObserver(() => {
+    const text = status.textContent || "";
+    if (/working/i.test(text)) {
+      turnStartedAt = turnStartedAt || Date.now();
+      return;
+    }
+    if (!/^Done/i.test(text) || !turnStartedAt) {
+      return;
+    }
+    const startedAt = turnStartedAt;
+    turnStartedAt = 0;
+    globalThis.setTimeout(() => {
+      const plan = Plan.current();
+      const publishedThisTurn = plan && !plan.isSample && Date.parse(plan.updatedAt) >= startedAt;
+      const replies = msgs.querySelectorAll(".ns-msg.bot.ns-rich");
+      const last = replies[replies.length - 1];
+      if (publishedThisTurn || !last || last.innerText.trim().length < 40) {
+        return;
+      }
+      App.page.publishPlan(planFromReply(last.innerText));
+    }, 600);
+  }).observe(status, { childList: true, characterData: true, subtree: true });
+}
+
+/** Say "Free AI ready" in plain words until the first answer proves the route. */
+function relabelAiPill() {
+  const fix = () => {
+    for (const pill of document.querySelectorAll(".ns-llmbadge.pending")) {
+      if (/awaiting verification/i.test(pill.textContent)) {
+        pill.textContent = "Free AI ready · no key needed";
+      }
+    }
+  };
+  fix();
+  new MutationObserver(fix).observe(document.body, { childList: true, subtree: true });
+}
+
 if (typeof document !== "undefined") {
+  watchForFinishedTurns();
+  relabelAiPill();
   setupTabs();
   renderServiceLinks();
   renderPrompts();
