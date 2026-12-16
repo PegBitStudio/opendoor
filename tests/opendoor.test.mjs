@@ -406,6 +406,84 @@ test("runtime integrity: copied runtime files remain untouched from organizers' 
   }
 });
 
+test("offline plan builder: respects per-service permission switches, prioritizes urgent care, and localizes", async () => {
+  const { Offline } = await site("frontdoor", "offline.js");
+  const { Profile } = await site("frontdoor", "profile.js");
+  const { Plan } = await site("frontdoor", "plan.js");
+  const { Catalog } = await site("frontdoor", "catalog.js");
+
+  Profile.clear();
+  Plan.clear();
+  Catalog.clearCustom();
+
+  Profile.set("area", "harbor");
+  Profile.set("household_size", "4");
+  Profile.set("insurance", "no"); // Private: OFF by default for clinic!
+  Plan.setPreferences({ language: "es", readingLevel: "simple" });
+
+  const built = Offline.buildPlan();
+  assert.equal(built.ok, true);
+  assert.equal(built.offline, true);
+  assert.equal(built.stepCount, 4);
+
+  const saved = Plan.current();
+  assert.match(saved.title, /Modo sin conexión/);
+  // Insurance was NOT switched on for clinic, so clinic got generic note rather than pre-checked uninsured fee
+  const clinicBefore = saved.steps.find((s) => s.service === "Harbor Walk-In Clinic").action;
+  assert.match(clinicBefore, /si no tiene seguro/);
+
+  // Now explicitly allow clinic to see insurance + urgent need
+  Profile.set("need", "urgent");
+  Profile.setAllowed("alder_bay_clinic", "need", true);
+  Offline.buildPlan();
+  assert.equal(Plan.current().steps[0].service, "Harbor Walk-In Clinic", "Urgent clinic warning moves to step 1");
+  assert.match(Plan.current().steps[0].action, /URGENTE/);
+});
+
+test("voice & guided tour: formats multilingual speech safely, degrades cleanly without browser speech APIs, and runs all 5 tour steps", async () => {
+  const { Voice } = await hub("voice.js");
+  const { Tour } = await hub("tour.js");
+
+  assert.equal(Voice.localeFor("es"), "es-ES");
+  assert.equal(Voice.localeFor("fr"), "fr-FR");
+  const narration = Voice.formatPlanSpeech({
+    title: "Plan de Acción",
+    language: "es",
+    steps: [{ service: "Alder Bay Food Bank", action: "Recoja alimentos.", phone: "555-0141" }],
+    reminder: "Llame antes.",
+  });
+  assert.match(narration, /Paso 1: Alder Bay Food Bank/);
+  assert.match(narration, /Teléfono: 555-0141/);
+  assert.equal(Voice.toggleDictation({}).ok, false, "Degrades cleanly in Node without SpeechRecognition");
+
+  const visited = [];
+  let closed = false;
+  const tour = new Tour({
+    runStep: async (s) => visited.push(s.id),
+    onClose: () => { closed = true; },
+  });
+  await tour.start();
+  assert.equal(tour.currentStep.id, "privacy");
+  while (tour.active) {
+    await tour.next();
+  }
+  assert.equal(visited.length, 5);
+  assert.equal(closed, true);
+});
+
+test("service worker: every cached core asset exists in sites/frontdoor", () => {
+  const swText = fs.readFileSync(path.join(ROOT, "sites", "frontdoor", "sw.js"), "utf8");
+  const match = /CORE_ASSETS\s*=\s*\[([\s\S]*?)\];/.exec(swText);
+  assert.ok(match, "CORE_ASSETS list found in sw.js");
+  const assets = [...match[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(assets.length >= 20);
+  for (const rel of assets) {
+    const clean = rel === "./" ? "index.html" : rel.replace(/^\.\//, "");
+    const full = path.join(ROOT, "sites", "frontdoor", ...clean.split("/"));
+    assert.ok(fs.existsSync(full), `Service worker asset exists: ${rel}`);
+  }
+});
+
 test("hub: allowed peers are exactly the catalog's service origins", async () => {
   const { Catalog } = await hub("catalog.js");
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "hub-src", "agent-manifest.json"), "utf8"));

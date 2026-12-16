@@ -35,6 +35,9 @@
       </nav>
 
       <div class="topbar-controls">
+        <button id="start-tour" type="button" class="btn-tour" title="Interactive 5-step walkthrough of privacy controls, live data flow, malicious site defense, and cryptographic receipts">
+          &#9654; Guided tour
+        </button>
         <label class="compact-select" title="Output language">
           <span class="sr-only">Language</span>
           <select id="pref-language" aria-label="Plan language"></select>
@@ -59,7 +62,10 @@
         <span class="how-sep" aria-hidden="true">&rarr;</span>
         <span class="how-step"><strong>3.</strong> Keep verifiable privacy receipt &amp; print plan</span>
       </div>
-      <span class="demo-disclaimer">Fictional demo services &middot; Not medical, legal, or immigration advice</span>
+      <div class="ribbon-right">
+        <span id="connectivity-pill" class="conn-pill" role="status">Offline-ready</span>
+        <span class="demo-disclaimer">Fictional demo &middot; Not real advice</span>
+      </div>
     </div>
   </div>
 
@@ -192,8 +198,14 @@
             </div>
           </div>
           <div class="plan-toolbar no-print">
-            <button id="preview-plan" type="button" class="chip-btn">Load sample plan</button>
-            <button id="print-plan" type="button" class="btn-primary-sm">Print / Save PDF (plan only)</button>
+            <button id="offline-plan-btn" type="button" class="btn-primary-sm" title="Build a tailored plan locally on this device using zero internet or AI tokens">
+              &#9889; Build zero-AI / offline plan
+            </button>
+            <button id="speak-plan-btn" type="button" class="chip-btn" disabled title="Read this plan aloud in your selected language">
+              &#128266; Read aloud
+            </button>
+            <button id="preview-plan" type="button" class="chip-btn">Sample plan</button>
+            <button id="print-plan" type="button" class="chip-btn" disabled>Print / Save PDF</button>
           </div>
           <div id="plan-output" role="region" aria-live="polite"></div>
         </div>
@@ -203,10 +215,16 @@
     <!-- Right Column: Conversational Concierge -->
     <section id="assistant-first" class="chat-pane no-print" aria-label="Front Door assistant">
       <div class="chat-welcome">
-        <div class="scenario-header">
-          <span class="eyebrow">Start Here &middot; One Intake, Multiple Independent Sites</span>
-          <h1>Tell Front Door what is going on</h1>
+        <div class="scenario-header-row">
+          <div class="scenario-header">
+            <span class="eyebrow">Start Here &middot; One Intake, Multiple Independent Sites</span>
+            <h1>Tell Front Door what is going on</h1>
+          </div>
+          <button id="voice-mic-btn" type="button" class="chip-btn voice-btn" title="Speak your situation into the chat box using browser speech recognition">
+            &#127908; Speak situation
+          </button>
         </div>
+        <div id="voice-status" class="voice-status" role="status" aria-live="polite" hidden></div>
         <div id="sample-prompts" class="scenario-grid" aria-label="Sample situations"></div>
       </div>
 
@@ -229,5 +247,22 @@ __ASSISTANT__
       </div>
     </div>
   </footer>
+
+  <!-- Interactive 5-Step Guided Judge Tour Coach -->
+  <aside id="tour-coach" class="tour-coach no-print" role="dialog" aria-label="Guided tour" aria-live="polite" hidden>
+    <div class="tour-top">
+      <strong id="tour-title" class="tour-title"></strong>
+      <button id="tour-close" type="button" class="tour-close" aria-label="Close guided tour">&times;</button>
+    </div>
+    <p id="tour-body" class="tour-body"></p>
+    <div class="tour-bar">
+      <div id="tour-dots" class="tour-dots" aria-hidden="true"></div>
+      <div class="tour-btns">
+        <button id="tour-prev" type="button" class="chip-btn ghost">&larr; Back</button>
+        <button id="tour-auto" type="button" class="chip-btn">Auto-play</button>
+        <button id="tour-next" type="button" class="btn-primary-sm">Next &rarr;</button>
+      </div>
+    </div>
+  </aside>
 </body>
 </html>

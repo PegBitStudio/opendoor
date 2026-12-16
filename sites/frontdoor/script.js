@@ -8,6 +8,9 @@ import { Plan } from "./js/plan.js";
 import { Flow } from "./js/flow.js";
 import { Discovery } from "./js/discovery.js";
 import { Receipt } from "./js/receipt.js";
+import { Offline } from "./js/offline.js";
+import { Voice } from "./js/voice.js";
+import { Tour } from "./js/tour.js";
 
 class FrontDoorPage {
   /** The services the visitor can ask (4 core + any visitor-added session services). */
@@ -617,6 +620,10 @@ function renderPlan() {
   if (printBtn) {
     printBtn.disabled = !plan;
   }
+  const speakBtn = document.querySelector("#speak-plan-btn");
+  if (speakBtn) {
+    speakBtn.disabled = !plan || !Voice.capabilities().readAloud;
+  }
   updateBadges();
 
   if (!plan) {
@@ -777,10 +784,185 @@ function setupTabs() {
   });
 }
 
+function setupVoice() {
+  const micBtn = document.querySelector("#voice-mic-btn");
+  const statusEl = document.querySelector("#voice-status");
+  const speakBtn = document.querySelector("#speak-plan-btn");
+
+  const setVoiceNote = (msg, kind = "") => {
+    if (!statusEl) return;
+    if (!msg) {
+      statusEl.setAttribute("hidden", "");
+      statusEl.textContent = "";
+      statusEl.className = "voice-status";
+      return;
+    }
+    statusEl.removeAttribute("hidden");
+    statusEl.className = `voice-status ${kind}`.trim();
+    statusEl.textContent = msg;
+  };
+
+  micBtn?.addEventListener("click", () => {
+    const lang = Plan.getPreferences().language;
+    Voice.toggleDictation({
+      lang,
+      onTranscript: (text) => {
+        fillChatPrompt(text);
+        setVoiceNote(`Heard: "${text}"`, "ok");
+      },
+      onState: (listening) => {
+        micBtn.classList.toggle("is-listening", listening);
+        micBtn.textContent = listening ? "● Listening… click to stop" : "🎤 Speak situation";
+        if (listening) {
+          setVoiceNote("Listening on this device… speak your situation clearly.", "listening");
+        }
+      },
+      onError: (reason) => setVoiceNote(reason, "warn"),
+    });
+  });
+
+  speakBtn?.addEventListener("click", () => {
+    const plan = Plan.current();
+    if (!plan) return;
+    Voice.toggleSpeakPlan(plan, (speaking) => {
+      speakBtn.textContent = speaking ? "⏹ Stop reading" : "🔊 Read aloud";
+      speakBtn.classList.toggle("is-speaking", speaking);
+    });
+  });
+}
+
+function setupOffline() {
+  const pill = document.querySelector("#connectivity-pill");
+  const syncOnlineState = () => {
+    if (!pill) return;
+    const online = globalThis.navigator?.onLine !== false;
+    pill.textContent = online ? "Offline-ready" : "⚡ Offline mode — local plan ready";
+    pill.classList.toggle("is-offline", !online);
+  };
+  syncOnlineState();
+  globalThis.addEventListener("online", syncOnlineState);
+  globalThis.addEventListener("offline", syncOnlineState);
+  Offline.registerServiceWorker();
+
+  document.querySelector("#offline-plan-btn")?.addEventListener("click", () => {
+    Offline.buildPlan();
+    switchTab("plan");
+  });
+}
+
+function clearSpotlights() {
+  for (const node of document.querySelectorAll(".tour-spotlight")) {
+    node.classList.remove("tour-spotlight");
+  }
+}
+
+function setupTour() {
+  const coach = document.querySelector("#tour-coach");
+  const titleEl = document.querySelector("#tour-title");
+  const bodyEl = document.querySelector("#tour-body");
+  const dotsEl = document.querySelector("#tour-dots");
+  const prevBtn = document.querySelector("#tour-prev");
+  const nextBtn = document.querySelector("#tour-next");
+  const autoBtn = document.querySelector("#tour-auto");
+  const closeBtn = document.querySelector("#tour-close");
+  const startBtn = document.querySelector("#start-tour");
+  if (!coach || !startBtn) return;
+
+  const fillSampleProfile = () => {
+    for (const [id, val] of Object.entries(SAMPLE_HOUSEHOLD)) {
+      Profile.set(id, val);
+    }
+    renderProfile();
+    renderMatrix();
+    renderFlow();
+    updateBadges();
+  };
+
+  const tour = new Tour({
+    reset: async () => {
+      Voice.stopSpeaking();
+      Profile.clear();
+      Ledger.clear();
+      Plan.clear();
+      Catalog.clearCustom();
+      document.querySelector("#safety-results")?.replaceChildren();
+      document.querySelector("#discovery-result")?.replaceChildren();
+      document.querySelector("#receipt-status")?.replaceChildren();
+      renderProfile();
+      renderMatrix();
+      renderPlan();
+      renderFlow();
+      updateBadges();
+    },
+    runStep: async (step) => {
+      switchTab(step.tab);
+      if (step.id === "privacy") {
+        fillSampleProfile();
+      } else if (step.id === "discover_valid") {
+        if (!Object.keys(Profile.all()).length) fillSampleProfile();
+        const presets = Discovery.presets();
+        const shelterUrl = presets.find((p) => p.id === "shelter")?.url;
+        if (shelterUrl) {
+          const rep = await Discovery.inspect(shelterUrl);
+          Discovery.connect(rep);
+          Discovery.testConnectedCall(rep.id);
+          renderDiscoveryReport(rep);
+        }
+      } else if (step.id === "block_malicious") {
+        const presets = Discovery.presets();
+        const evilUrl = presets.find((p) => p.id === "malicious")?.url;
+        if (evilUrl) {
+          const rep = await Discovery.inspect(evilUrl);
+          renderDiscoveryReport(rep);
+        }
+      } else if (step.id === "crypto_receipt") {
+        const receipt = await Receipt.generate(Ledger.entries());
+        const check = await Receipt.verify(receipt);
+        showReceiptStatus(
+          check.valid ? "ok" : "bad",
+          check.valid ? "Cryptographic verification PASSED" : "Verification FAILED",
+          `Verified ${check.eventCount} SHA-256 hash-chain link(s) and Web Crypto ECDSA-P256 signature (head ${receipt.headHash.slice(0, 16)}…).`
+        );
+      } else if (step.id === "offline_plan") {
+        Offline.buildPlan();
+      }
+      clearSpotlights();
+      const target = step.spotlight ? document.querySelector(step.spotlight) : null;
+      target?.classList.add("tour-spotlight");
+    },
+    onRender: (step, idx, total, playing) => {
+      if (!step) return;
+      coach.removeAttribute("hidden");
+      titleEl.textContent = step.title;
+      bodyEl.textContent = step.body;
+      prevBtn.disabled = idx <= 0;
+      nextBtn.textContent = idx + 1 >= total ? "Finish ✓" : "Next →";
+      autoBtn.textContent = playing ? "⏸ Pause" : "Auto-play";
+      dotsEl.replaceChildren();
+      for (let i = 0; i < total; i += 1) {
+        dotsEl.append(el("span", undefined, { class: `tour-dot${i === idx ? " active" : ""}` }));
+      }
+    },
+    onClose: () => {
+      coach.setAttribute("hidden", "");
+      clearSpotlights();
+    },
+  });
+
+  startBtn.addEventListener("click", () => tour.start());
+  prevBtn?.addEventListener("click", () => tour.prev());
+  nextBtn?.addEventListener("click", () => tour.next());
+  autoBtn?.addEventListener("click", () => tour.toggleAutoPlay());
+  closeBtn?.addEventListener("click", () => tour.stop());
+}
+
 if (typeof document !== "undefined") {
   setupTabs();
   setupDiscovery();
   setupReceipts();
+  setupVoice();
+  setupOffline();
+  setupTour();
   renderServiceLinks();
   renderPrompts();
   renderPreferences();
@@ -800,6 +982,13 @@ if (typeof document !== "undefined") {
     updateBadges();
   });
   globalThis.addEventListener("opendoor-plan", () => {
+    Voice.stopSpeaking((speaking) => {
+      const sb = document.querySelector("#speak-plan-btn");
+      if (sb) {
+        sb.textContent = "🔊 Read aloud";
+        sb.classList.toggle("is-speaking", speaking);
+      }
+    });
     renderPreferences();
     renderPlan();
   });
@@ -810,7 +999,7 @@ if (typeof document !== "undefined") {
   });
   document.querySelector("#print-plan")?.addEventListener("click", () => {
     if (!Plan.current()) {
-      Plan.loadSample();
+      Offline.buildPlan();
     }
     globalThis.print?.();
   });
@@ -831,6 +1020,8 @@ if (typeof document !== "undefined") {
     updateBadges();
   });
   document.querySelector("#erase")?.addEventListener("click", () => {
+    Voice.stopSpeaking();
+    Voice.stopDictation();
     Profile.clear();
     Ledger.clear();
     Plan.clear();
@@ -844,5 +1035,7 @@ if (typeof document !== "undefined") {
     document.querySelector("#safety-results")?.replaceChildren();
     document.querySelector("#discovery-result")?.replaceChildren();
     document.querySelector("#receipt-status")?.replaceChildren();
+    document.querySelector("#tour-coach")?.setAttribute("hidden", "");
+    clearSpotlights();
   });
 }
