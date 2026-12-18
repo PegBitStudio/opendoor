@@ -877,9 +877,12 @@ function generate(file) {
     .replace("Ask <Site name>", `Ask ${service.name}`)
     .replace("TODO: one sentence on what the assistant can do here.", "Ask about what we offer, our hours, and whether we are likely a fit. You choose what to share, and you can skip anything.");
   write(path.join(out, "index.html"), indexHtml(service, section, hubOrigin));
-  write(path.join(out, "styles.css"), `:root{--svc:${service.color};--svc-soft:color-mix(in srgb,${service.color} 9%,#f7f5ef);--svc-border:color-mix(in srgb,${service.color} 26%,#dcd8ce);--ns-primary:${service.color};--ns-accent:${service.color};--ns-bg:#fff;--ns-text:#171d26;--border:#dfdcd2;--canvas:#f4f2ec;--muted:#555e6d}
+  write(path.join(out, "styles.css"), `:root{--svc:${service.color};--svc-soft:color-mix(in srgb,${service.color} 9%,#f7f5ef);--svc-border:color-mix(in srgb,${service.color} 26%,#dcd8ce);--ns-primary:${service.color};--ns-accent:${service.color};--ns-bg:#fff;--ns-text:#171d26;--border:#cfdad6;--canvas:#e9efed;--muted:#555e6d}
 *,*::before,*::after{box-sizing:border-box}
-body{margin:0;font-family:"Inter","Segoe UI",system-ui,-apple-system,sans-serif;background:var(--canvas);color:#171d26;line-height:1.52;-webkit-font-smoothing:antialiased}
+h1,h2,h3,.brand-name{font-family:"Bahnschrift","DIN Alternate","Avenir Next Condensed","Arial Narrow","Segoe UI",system-ui,sans-serif;letter-spacing:.005em}
+h1{font-weight:700}
+:focus-visible{outline:3px solid #f4c20d;outline-offset:2px}
+body{margin:0;font-family:system-ui,"Segoe UI",-apple-system,"Helvetica Neue",Arial,sans-serif;background:var(--canvas);color:#0d2b33;line-height:1.52;-webkit-font-smoothing:antialiased}
 .shell{max-width:84rem;margin:0 auto;padding:0 1.25rem}
 .ecosystem-bar{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--border);padding:.45rem 0}
 .eco-inner{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap}

@@ -670,6 +670,35 @@ function renderPlan() {
   root.append(sheet);
 }
 
+function renderBoard() {
+  const root = document.querySelector("#hero-board");
+  if (!root) {
+    return;
+  }
+  const entries = Ledger.entries();
+  const sentCount = entries.filter((e) => e.kind === "sent").length;
+  const stopped = entries.length - sentCount;
+  const last = entries[entries.length - 1];
+  root.replaceChildren();
+  const head = el("div", undefined, { class: "board-head" });
+  head.append(el("strong", "What left your browser"), el("span", sentCount + " sent, " + stopped + " stopped", { class: "board-count" }));
+  root.append(head);
+  const row = (label, value, tone) => {
+    const r = el("div", undefined, { class: "board-row board-" + tone });
+    r.append(el("span", label, { class: "board-label" }), el("span", value, { class: "board-value" }));
+    return r;
+  };
+  if (!last) {
+    root.append(row("Shared", "Nothing yet", "idle"), row("Kept back", "Everything", "keep"), row("Next", "Describe your situation and approve each contact", "idle"));
+    return;
+  }
+  root.append(
+    row(last.kind === "sent" ? "Sent to" : "Stopped", String(last.peer || last.origin || "a site"), last.kind === "sent" ? "sent" : "stop"),
+    row("Shared", fieldNames(last.sent || []), "sent"),
+    row("Kept back", fieldNames(last.withheld || []), "keep")
+  );
+}
+
 function fieldNames(ids) {
   return ids.length ? ids.map((id) => Fields.byId(id)?.label || id).join(", ") : "none";
 }
@@ -974,7 +1003,11 @@ if (typeof document !== "undefined") {
   renderFlow();
   updateBadges();
 
-  globalThis.addEventListener("opendoor-ledger", renderLedger);
+  renderBoard();
+  globalThis.addEventListener("opendoor-ledger", () => {
+    renderLedger();
+    renderBoard();
+  });
   globalThis.addEventListener("opendoor-catalog", () => {
     renderServiceLinks();
     renderMatrix();
