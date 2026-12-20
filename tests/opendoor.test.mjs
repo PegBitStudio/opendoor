@@ -471,8 +471,9 @@ test("voice & guided tour: formats multilingual speech safely, degrades cleanly 
   assert.equal(closed, true);
 });
 
-test("service worker: every cached core asset exists in sites/frontdoor", () => {
+test("service worker: every cached core asset exists in sites/frontdoor and CACHE_NAME is content-stamped", () => {
   const swText = fs.readFileSync(path.join(ROOT, "sites", "frontdoor", "sw.js"), "utf8");
+  assert.match(swText, /const CACHE_NAME = "opendoor-frontdoor-v3-[0-9a-f]{8}";/, "CACHE_NAME carries content hash stamp");
   const match = /CORE_ASSETS\s*=\s*\[([\s\S]*?)\];/.exec(swText);
   assert.ok(match, "CORE_ASSETS list found in sw.js");
   const assets = [...match[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);

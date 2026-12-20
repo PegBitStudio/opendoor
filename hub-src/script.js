@@ -460,7 +460,7 @@ function renderDiscoveryReport(report) {
     });
     simBtn.addEventListener("click", () => {
       const res = Discovery.simulateAdversarialAttack(report);
-      const msg = el("div", `Guard stopped the injected draft before consent card! Reason: ${res.reason}.Nothing left your browser.`, {
+      const msg = el("div", `Guard stopped the injected draft before consent card! Reason: ${res.reason}. Nothing left your browser.`, {
         class: "attack-stopped-note",
       });
       card.append(msg);
@@ -692,9 +692,10 @@ function renderBoard() {
     root.append(row("Shared", "Nothing yet", "idle"), row("Kept back", "Everything", "keep"), row("Next", "Describe your situation and approve each contact", "idle"));
     return;
   }
+  const sharedFields = Array.isArray(last.sent) ? last.sent : [];
   root.append(
     row(last.kind === "sent" ? "Sent to" : "Stopped", String(last.peer || last.origin || "a site"), last.kind === "sent" ? "sent" : "stop"),
-    row("Shared", fieldNames(last.sent || []), "sent"),
+    row("Shared", fieldNames(sharedFields), last.kind === "sent" && sharedFields.length ? "sent" : "idle"),
     row("Kept back", fieldNames(last.withheld || []), "keep")
   );
 }

@@ -1,5 +1,6 @@
 // Assembles the Front Door hub: hub-src/ + the organizers' runtime and mount script,
 // with the disclosure guard wired into the consent card. Output: sites/frontdoor/.
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -68,4 +69,29 @@ manifest.llm_router = { base_url: config.llmProxy, publisher_funded: true, mock:
 fs.writeFileSync(manifestFile, JSON.stringify(manifest, null, 2) + "\n");
 
 fs.writeFileSync(path.join(OUT, "links.json"), JSON.stringify({ version: 1, networks: { front_door: {} } }, null, 2) + "\n");
+
+// Stamp sw.js CACHE_NAME with a content digest of the generated Front Door assets so
+// repeat visitors never receive a stale HTML/CSS/JS shell after a UI or logic update.
+const swPath = path.join(OUT, "sw.js");
+const swRaw = fs.readFileSync(swPath, "utf8");
+const assetMatch = /CORE_ASSETS\s*=\s*\[([\s\S]*?)\];/.exec(swRaw);
+if (assetMatch) {
+  const hash = crypto.createHash("sha256");
+  const assets = [...assetMatch[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+  for (const rel of assets) {
+    if (rel.endsWith(".network.json")) continue; // compiled right after generate-hub.mjs
+    const clean = rel === "./" ? "index.html" : rel.replace(/^\.\//, "");
+    const full = path.join(OUT, ...clean.split("/"));
+    if (fs.existsSync(full)) {
+      hash.update(rel + "\0");
+      hash.update(fs.readFileSync(full));
+    }
+  }
+  const digest = hash.digest("hex").slice(0, 8);
+  const stamped = swRaw.replace(
+    /const CACHE_NAME = "[^"]+";/,
+    `const CACHE_NAME = "opendoor-frontdoor-v3-${digest}";`
+  );
+  fs.writeFileSync(swPath, stamped);
+}
 console.log("generated frontdoor");
