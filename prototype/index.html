@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f8f8f3">
+  <title>Front Door — Community help, on your terms</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to your request</a>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Front Door home">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M7 27V9.5A3.5 3.5 0 0 1 10.5 6H21a4 4 0 0 1 4 4v17" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M4.5 27h23M20 16h.1" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M13 6V3.8h6V6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span>
+      <span><strong>front door</strong><small>community help, on your terms</small></span>
+    </a>
+    <div class="topbar-right">
+      <span class="demo-pill"><span class="status-dot"></span> Alder Bay demo</span>
+      <button class="icon-button" id="privacy-open" aria-label="Open privacy details" title="Privacy details">♧</button>
+      <button class="avatar" id="profile-button" aria-label="Your local profile">A</button>
+    </div>
+  </header>
+
+  <main id="main" class="layout">
+    <section class="primary-column">
+      <div class="welcome-row">
+        <div>
+          <div class="eyebrow"><span class="eyebrow-line"></span> YOUR PRIVATE HELP DESK</div>
+          <h1>Let’s figure out<br><em>what comes next.</em></h1>
+          <p class="intro">Tell us what’s going on. We’ll find the right local services and make a simple plan with you.</p>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="sun"></div><div class="hill hill-one"></div><div class="hill hill-two"></div>
+          <div class="house"><div class="roof"></div><div class="house-body"><i></i><b></b></div></div>
+          <div class="art-label"><span>01</span> A place to start</div>
+        </div>
+      </div>
+
+      <div class="steps" aria-label="Three steps">
+        <div class="step active"><span>1</span><div><b>Tell us</b><small>What do you need?</small></div></div>
+        <div class="step-rule"></div>
+        <div class="step"><span>2</span><div><b>Choose</b><small>What can be shared?</small></div></div>
+        <div class="step-rule"></div>
+        <div class="step"><span>3</span><div><b>Make a plan</b><small>Clear next steps</small></div></div>
+      </div>
+
+      <section class="request-card" aria-labelledby="request-title">
+        <div class="card-topline"><span class="section-number">01 / START HERE</span><span class="local-note"><span class="lock-icon">⌑</span> Stays in this browser</span></div>
+        <h2 id="request-title">What would you like help with?</h2>
+        <p class="card-copy">A few words are enough. You can add details later.</p>
+        <div class="need-chips" role="group" aria-label="Choose a common need">
+          <button class="need-chip" data-topic="Food and groceries"><span class="chip-emoji">◒</span> Food</button>
+          <button class="need-chip" data-topic="Health and checkups"><span class="chip-emoji">✳</span> Health</button>
+          <button class="need-chip" data-topic="Housing or legal help"><span class="chip-emoji">⌂</span> Housing &amp; legal</button>
+          <button class="need-chip" data-topic="A ride to an appointment"><span class="chip-emoji">↗</span> Getting around</button>
+        </div>
+        <label class="sr-only" for="situation">Describe what is going on</label>
+        <textarea id="situation" rows="3" placeholder="For example: My family is short on food this week, and we don’t have a car."></textarea>
+        <div class="request-footer"><span><kbd>Tip</kbd> Don’t include your name, phone, or address.</span><button class="primary-button" id="continue-button">Find help <span aria-hidden="true">→</span></button></div>
+        <div class="inline-status" id="request-status" role="status" aria-live="polite"></div>
+      </section>
+
+      <section class="services-section" aria-labelledby="services-title">
+        <div class="section-heading"><div><span class="section-number">YOUR COMMUNITY NETWORK</span><h2 id="services-title">Independent local services</h2></div><button class="text-button" id="network-button">View data flow <span>↗</span></button></div>
+        <div class="service-grid">
+          <article class="service-card food"><div class="service-icon">◒</div><div class="service-meta"><span class="availability"><i></i> Open today</span><span>01</span></div><h3>Alder Bay Food Bank</h3><p>Groceries and family food support.</p><button class="service-detail" data-service="food">What they may need <span>→</span></button></article>
+          <article class="service-card clinic"><div class="service-icon">✳</div><div class="service-meta"><span class="availability"><i></i> Open today</span><span>02</span></div><h3>Harbor Walk-In Clinic</h3><p>Low-cost care and routine checkups.</p><button class="service-detail" data-service="clinic">What they may need <span>→</span></button></article>
+          <article class="service-card legal"><div class="service-icon">⌂</div><div class="service-meta"><span class="availability"><i></i> Taking requests</span><span>03</span></div><h3>Alder Bay Legal Aid</h3><p>Free help with housing and benefits.</p><button class="service-detail" data-service="legal">What they may need <span>→</span></button></article>
+          <article class="service-card rides"><div class="service-icon">↗</div><div class="service-meta"><span class="availability"><i></i> Limited rides</span><span>04</span></div><h3>Community Rides</h3><p>Volunteer trips to essential visits.</p><button class="service-detail" data-service="rides">What they may need <span>→</span></button></article>
+        </div>
+        <p class="fictional-note">These services are fictional examples from Alder Bay. Always call to confirm details before travelling.</p>
+      </section>
+    </section>
+
+    <aside class="side-column" aria-label="Your privacy and progress">
+      <section class="privacy-card">
+        <div class="aside-heading"><span class="shield">✓</span><div><span class="section-number">YOUR CHOICE, ALWAYS</span><h2>Your privacy</h2></div><span class="private-badge">Private</span></div>
+        <p class="aside-copy">Your details stay on this device unless you choose to share specific facts with a service.</p>
+        <div class="privacy-meter"><div class="meter-row"><span>Shared so far</span><strong id="shared-count">0 facts</strong></div><div class="meter-track"><i id="meter-fill"></i></div><div class="meter-caption"><span>Nothing shared yet</span><span>Only with permission</span></div></div>
+        <div class="privacy-list"><div><span class="privacy-check">✓</span><span><b>No account needed</b><small>Your profile stays here</small></span></div><div><span class="privacy-check">✓</span><span><b>Ask before sharing</b><small>Approve each service separately</small></span></div><div><span class="privacy-check">✓</span><span><b>Erase when you leave</b><small>Clear this browser in one tap</small></span></div></div>
+        <button class="outline-button" id="privacy-details">See privacy controls <span>→</span></button>
+      </section>
+
+      <section class="activity-card">
+        <div class="activity-heading"><div><span class="section-number">LIVE ACTIVITY</span><h2>What left your browser</h2></div><span class="live-indicator"><i></i> Live</span></div>
+        <p class="activity-empty" id="activity-empty"><span class="empty-eye">◎</span>Your activity will appear here.<br><b>Nothing has been shared.</b></p>
+        <ol class="activity-list" id="activity-list"></ol>
+        <button class="text-button activity-link" id="receipt-button">Privacy receipt <span>↗</span></button>
+      </section>
+
+      <section class="help-card"><span class="help-spark">✳</span><div><b>Need a hand?</b><p>This guide can be used with a trusted helper or at a public kiosk.</p></div><button id="tour-button" aria-label="Start guided tour">→</button></section>
+      <button class="erase-button" id="erase-button">Erase local data</button>
+    </aside>
+  </main>
+
+  <footer class="footer"><span>Front Door <b>·</b> Open Door project</span><span>Built for privacy, access, and a clearer next step.</span></footer>
+
+  <dialog id="share-dialog" class="modal"><form method="dialog"><button class="modal-close" aria-label="Close">×</button><span class="section-number">BEFORE ANY SERVICE IS CONTACTED</span><h2>You stay in control.</h2><p>Front Door will show you which service it wants to ask and the exact kinds of details it needs. You can approve or skip each request. Your private facts are off by default.</p><div class="modal-preview"><span class="modal-lock">⌑</span><span><b>Nothing has left your browser yet.</b><small>You’ll review sharing before we contact a service.</small></span></div><button class="primary-button modal-action" value="close">Got it</button></form></dialog>
+  <dialog id="service-dialog" class="modal"><form method="dialog"><button class="modal-close" aria-label="Close">×</button><span class="section-number" id="service-eyebrow">SERVICE DETAILS</span><h2 id="service-title">Alder Bay service</h2><p id="service-description"></p><div class="modal-preview"><span class="modal-lock">⌑</span><span><b>Possible request details</b><small id="service-fields"></small></span></div><p class="modal-small">No facts are shared until you approve a specific request.</p><button class="primary-button modal-action" value="close">Close details</button></form></dialog>
+  <dialog id="plan-dialog" class="modal plan-modal"><form method="dialog"><button class="modal-close" aria-label="Close">×</button><span class="section-number">YOUR FIRST STEP</span><h2>A simple place to begin.</h2><p id="plan-copy">You can start with a service that matches your need. Before contacting anyone, Front Door will show what information they ask for and let you choose what to share.</p><div class="plan-step"><span>1</span><div><b id="plan-service">Choose a service</b><small>Review its request and decide what you want to share.</small></div></div><div class="plan-step"><span>2</span><div><b>Confirm details directly</b><small>Call before travelling. This demo uses fictional services.</small></div></div><button class="primary-button modal-action" value="close">Continue exploring</button></form></dialog>
+</body>
+</html>

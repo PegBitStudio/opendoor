@@ -129,8 +129,8 @@ export class Flow {
         width: 332,
         height: height - 16,
         rx: 14,
-        fill: "#f5f3ec",
-        stroke: "#d5d0c3",
+        fill: "#f4f7f2",
+        stroke: "#c5d6cc",
         "stroke-dasharray": "5 4",
       }),
       svgEl("text", { x: 22, y: 26, class: "flow-zone-label" }, "INSIDE YOUR BROWSER (DEVICE BOUNDARY)"),
@@ -154,7 +154,7 @@ export class Flow {
         y1: midY,
         x2: gateX,
         y2: midY,
-        stroke: "#1e3a5f",
+        stroke: "#133a39",
         "stroke-width": 2.2,
       })
     );
@@ -174,7 +174,7 @@ export class Flow {
           svgEl("text", { x: stopX, y: ny + 3.5, "text-anchor": "middle", fill: "#fff", "font-size": "10", "font-weight": "800" }, "✕")
         );
       } else {
-        const stroke = node.state === "sent" ? "#1b653e" : node.state === "declined" ? "#8e4c0e" : "#b8b4a8";
+        const stroke = node.state === "sent" ? "#176c57" : node.state === "declined" ? "#8a5b13" : "#b5c3bc";
         const width = node.state === "sent" ? 2.6 : 1.6;
         const dash = node.state === "idle" ? "3 4" : "";
         const d = `M ${gateX + gateW} ${midY} C ${gateX + gateW + 26} ${midY}, ${nx - 26} ${ny}, ${nx} ${ny}`;
@@ -187,7 +187,7 @@ export class Flow {
           const my = Math.round((midY + ny) / 2) - 4;
           const pillText = `${node.lastSent.length} sent`;
           svg.append(
-            svgEl("rect", { x: mx - 20, y: my - 9, width: 40, height: 14, rx: 7, fill: "#1b653e" }),
+            svgEl("rect", { x: mx - 20, y: my - 9, width: 40, height: 14, rx: 7, fill: "#176c57" }),
             svgEl("text", { x: mx, y: my + 1.5, "text-anchor": "middle", fill: "#fff", "font-size": "8.5", "font-weight": "700" }, pillText)
           );
         }
@@ -195,8 +195,8 @@ export class Flow {
 
       // Destination Peer Pill Node
       const g = svgEl("g", { class: "flow-node-group", tabindex: "0", role: "button", "aria-label": `${node.fullName}: ${node.state}` });
-      const bgFill = node.state === "sent" ? "#eaf5ef" : node.state === "blocked" ? "#fcf1f0" : node.state === "declined" ? "#fdf5ea" : "#ffffff";
-      const borderStroke = node.state === "sent" ? "#1b653e" : node.state === "blocked" ? "#9f221c" : node.color;
+      const bgFill = node.state === "sent" ? "#e9f5ee" : node.state === "blocked" ? "#fdf3f1" : node.state === "declined" ? "#fef9ec" : "#ffffff";
+      const borderStroke = node.state === "sent" ? "#176c57" : node.state === "blocked" ? "#9f2d20" : node.color;
 
       g.append(
         svgEl("rect", {
@@ -247,7 +247,7 @@ export class Flow {
     // Left Vault Box
     const vaultG = svgEl("g");
     vaultG.append(
-      svgEl("rect", { x: vaultX, y: vaultY, width: vaultW, height: vaultH, rx: 11, fill: "#ffffff", stroke: "#1e3a5f", "stroke-width": 1.8 }),
+      svgEl("rect", { x: vaultX, y: vaultY, width: vaultW, height: vaultH, rx: 11, fill: "#ffffff", stroke: "#133a39", "stroke-width": 1.8 }),
       svgEl("text", { x: vaultX + 12, y: vaultY + 22, class: "flow-box-title" }, "Local Profile"),
       svgEl("text", { x: vaultX + 12, y: vaultY + 42, class: "flow-stat basic" }, `• ${state.vault.basicCount} basic set`),
       svgEl("text", { x: vaultX + 12, y: vaultY + 60, class: "flow-stat priv" }, `• ${state.vault.privateCount} private (off)`),
@@ -259,11 +259,11 @@ export class Flow {
     // Center Guard & Consent Gate Box
     const gateG = svgEl("g");
     gateG.append(
-      svgEl("rect", { x: gateX, y: gateY, width: gateW, height: gateH, rx: 11, fill: "#1e3a5f" }),
-      svgEl("text", { x: gateX + 64, y: gateY + 25, "text-anchor": "middle", fill: "#fff", "font-size": "11", "font-weight": "700" }, "Guard & Consent"),
-      svgEl("text", { x: gateX + 64, y: gateY + 44, "text-anchor": "middle", fill: "#cbd9ec", "font-size": "9.5" }, "1. Policy allow-list"),
-      svgEl("text", { x: gateX + 64, y: gateY + 59, "text-anchor": "middle", fill: "#cbd9ec", "font-size": "9.5" }, "2. Private-fact scan"),
-      svgEl("text", { x: gateX + 64, y: gateY + 74, "text-anchor": "middle", fill: "#cbd9ec", "font-size": "9.5" }, "3. Visitor OK card")
+      svgEl("rect", { x: gateX, y: gateY, width: gateW, height: gateH, rx: 11, fill: "#133a39" }),
+      svgEl("text", { x: gateX + 64, y: gateY + 25, "text-anchor": "middle", fill: "#d5ed8f", "font-size": "11", "font-weight": "700" }, "Guard & Consent"),
+      svgEl("text", { x: gateX + 64, y: gateY + 44, "text-anchor": "middle", fill: "#d6e6e0", "font-size": "9.5" }, "1. Policy allow-list"),
+      svgEl("text", { x: gateX + 64, y: gateY + 59, "text-anchor": "middle", fill: "#d6e6e0", "font-size": "9.5" }, "2. Private-fact scan"),
+      svgEl("text", { x: gateX + 64, y: gateY + 74, "text-anchor": "middle", fill: "#d6e6e0", "font-size": "9.5" }, "3. Visitor OK card")
     );
     svg.append(gateG);
 

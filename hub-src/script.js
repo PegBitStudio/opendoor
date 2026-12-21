@@ -149,16 +149,74 @@ function switchTab(name) {
   }
 }
 
+const SERVICE_VISUALS = {
+  alder_bay_food_bank: { cls: "food", icon: "◒", availability: "Open today" },
+  alder_bay_clinic: { cls: "clinic", icon: "✳", availability: "Open today" },
+  alder_bay_legal_aid: { cls: "legal", icon: "⌂", availability: "Taking requests" },
+  alder_bay_rides: { cls: "rides", icon: "↗", availability: "Limited rides" },
+};
+
+function setActiveStep(stepNum) {
+  for (const n of [1, 2, 3]) {
+    document.querySelector(`#step-${n}`)?.classList.toggle("active", n === stepNum);
+  }
+}
+
+function renderPrivacySidebar() {
+  const entries = Ledger.entries();
+  const sentEntries = entries.filter((e) => e.kind === "sent");
+  const stoppedCount = entries.length - sentEntries.length;
+  const sharedFields = new Set();
+  for (const e of sentEntries) {
+    for (const id of e.sent || []) sharedFields.add(id);
+  }
+  const sharedCountEl = document.querySelector("#shared-count");
+  const meterFillEl = document.querySelector("#meter-fill");
+  const meterStatusEl = document.querySelector("#meter-status");
+  const meterSubEl = document.querySelector("#meter-sub");
+
+  if (sharedCountEl) {
+    sharedCountEl.textContent = `${sharedFields.size} ${sharedFields.size === 1 ? "fact" : "facts"}`;
+  }
+  if (meterFillEl) {
+    const pct = sharedFields.size === 0 ? 4 : Math.min(100, Math.max(12, Math.round((sharedFields.size / Fields.ALL.length) * 100)));
+    meterFillEl.style.width = `${pct}%`;
+  }
+  if (meterStatusEl) {
+    if (!entries.length) {
+      meterStatusEl.textContent = "Nothing shared yet";
+    } else if (!sentEntries.length) {
+      meterStatusEl.textContent = `0 shared · ${stoppedCount} stopped`;
+    } else {
+      meterStatusEl.textContent = `${sentEntries.length} approved${stoppedCount ? ` · ${stoppedCount} stopped` : ""}`;
+    }
+  }
+  if (meterSubEl) {
+    const profileCount = Object.keys(Profile.all()).length;
+    meterSubEl.textContent = profileCount ? `${profileCount} local facts set` : "Only with permission";
+  }
+
+  const avatarBtn = document.querySelector("#profile-button");
+  if (avatarBtn) {
+    const count = Object.keys(Profile.all()).length;
+    avatarBtn.title = count ? `Your local profile (${count} facts stored on device)` : "Your local profile";
+  }
+}
+
 function updateBadges() {
   const privacyBadge = document.querySelector("#badge-privacy");
   const flowBadge = document.querySelector("#badge-flow");
   const trustBadge = document.querySelector("#badge-trust");
   const planBadge = document.querySelector("#badge-plan");
 
+  const profileCount = Object.keys(Profile.all()).length;
+  const ledgerCount = Ledger.entries().length;
+  const plan = Plan.current();
+  const planSteps = plan?.steps?.length || 0;
+
   if (privacyBadge) {
-    const count = Object.keys(Profile.all()).length;
-    privacyBadge.textContent = `${count} set`;
-    privacyBadge.classList.toggle("has-items", count > 0);
+    privacyBadge.textContent = `${profileCount} set`;
+    privacyBadge.classList.toggle("has-items", profileCount > 0);
   }
   if (flowBadge) {
     const totalSites = Catalog.all().length;
@@ -166,38 +224,108 @@ function updateBadges() {
     flowBadge.classList.toggle("has-items", totalSites > 4);
   }
   if (trustBadge) {
-    const count = Ledger.entries().length;
-    trustBadge.textContent = String(count);
-    trustBadge.classList.toggle("has-items", count > 0);
+    trustBadge.textContent = String(ledgerCount);
+    trustBadge.classList.toggle("has-items", ledgerCount > 0);
   }
   if (planBadge) {
-    const plan = Plan.current();
-    const count = plan?.steps?.length || 0;
-    planBadge.textContent = count ? `${count} steps` : "Empty";
-    planBadge.classList.toggle("has-items", count > 0);
+    planBadge.textContent = planSteps ? `${planSteps} steps` : "Empty";
+    planBadge.classList.toggle("has-items", planSteps > 0);
   }
+
+  document.querySelector("#step-2")?.classList.toggle("is-complete", profileCount > 0 || ledgerCount > 0);
+  document.querySelector("#step-3")?.classList.toggle("is-complete", planSteps > 0);
+  renderPrivacySidebar();
+}
+
+function openServiceModal(service) {
+  const dlg = document.querySelector("#service-dialog");
+  if (!dlg || typeof dlg.showModal !== "function") {
+    switchTab("privacy");
+    document.querySelector("#workbench")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
+  const titleEl = document.querySelector("#service-title");
+  const descEl = document.querySelector("#service-description");
+  const fieldsEl = document.querySelector("#service-fields");
+  const visitEl = document.querySelector("#service-visit-link");
+  const editBtn = document.querySelector("#service-edit-switches");
+
+  if (titleEl) titleEl.textContent = service.name;
+  if (descEl) {
+    descEl.textContent = `${service.tagline || "Independent local community service."} Runs on its own website and deterministic eligibility rules. Front Door asks your permission before making any request.`;
+  }
+  if (fieldsEl) {
+    const list = (service.fields || []).map((id) => {
+      const f = Fields.byId(id);
+      if (!f) return id;
+      return `${f.label} (${f.private ? "private — off by default" : "basic"})`;
+    });
+    fieldsEl.textContent = list.length ? list.join(" · ") : "Public hours and service details only.";
+  }
+  if (visitEl) {
+    visitEl.href = displayHref(service);
+  }
+  if (editBtn) {
+    editBtn.onclick = () => {
+      dlg.close();
+      setActiveStep(2);
+      switchTab("privacy");
+      document.querySelector("#workbench")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+  }
+  dlg.showModal();
 }
 
 function renderServiceLinks() {
   const root = document.querySelector("#service-links");
-  if (!root) {
-    return;
+  if (root) {
+    root.replaceChildren();
+    for (const s of Catalog.SERVICES) {
+      const shortName = s.name.replace(/^Alder Bay\s+|^Harbor\s+/, "");
+      const link = el("a", undefined, {
+        href: displayHref(s),
+        class: "service-chip",
+        target: "_blank",
+        rel: "noopener",
+        title: `${s.name} — ${s.tagline}`,
+      });
+      const dot = el("span", undefined, { class: "service-dot", "aria-hidden": "true" });
+      dot.style.backgroundColor = s.color || "#133a39";
+      link.append(dot, el("span", shortName));
+      root.append(link);
+    }
   }
-  root.replaceChildren();
-  for (const s of Catalog.SERVICES) {
-    const shortName = s.name.replace(/^Alder Bay\s+|^Harbor\s+/, "");
-    const link = el("a", undefined, {
+
+  const grid = document.querySelector("#service-cards");
+  if (!grid) return;
+  grid.replaceChildren();
+  Catalog.all().forEach((s, idx) => {
+    const vis = SERVICE_VISUALS[s.id] || { cls: "custom", icon: "☀", availability: s.custom ? "Added live" : "Open today" };
+    const card = el("article", undefined, { class: `service-card ${vis.cls}` });
+    const top = el("div");
+    top.append(el("div", vis.icon, { class: "service-icon", "aria-hidden": "true" }));
+    const meta = el("div", undefined, { class: "service-meta" });
+    const avail = el("span", undefined, { class: "availability" });
+    avail.append(el("i", undefined, { "aria-hidden": "true" }), document.createTextNode(vis.availability));
+    meta.append(avail, el("span", String(idx + 1).padStart(2, "0")));
+    top.append(meta, el("h3", s.name), el("p", s.tagline || "Independent community service on its own origin."));
+
+    const actions = el("div", undefined, { class: "service-card-actions" });
+    const detailBtn = el("button", undefined, { type: "button", class: "service-detail" });
+    detailBtn.append(document.createTextNode("What they may need "), el("span", "→", { "aria-hidden": "true" }));
+    detailBtn.addEventListener("click", () => openServiceModal(s));
+
+    const visitLink = el("a", "Visit site ↗", {
       href: displayHref(s),
-      class: "service-chip",
+      class: "service-visit",
       target: "_blank",
       rel: "noopener",
-      title: `${s.name} — ${s.tagline}`,
+      title: `Open ${s.name} in a new tab`,
     });
-    const dot = el("span", undefined, { class: "service-dot", "aria-hidden": "true" });
-    dot.style.backgroundColor = s.color || "#1e3a5f";
-    link.append(dot, el("span", shortName));
-    root.append(link);
-  }
+    actions.append(detailBtn, visitLink);
+    card.append(top, actions);
+    grid.append(card);
+  });
 }
 
 function fillChatPrompt(text) {
@@ -670,7 +798,32 @@ function renderPlan() {
   root.append(sheet);
 }
 
+function renderActivitySidebar() {
+  const emptyEl = document.querySelector("#activity-empty");
+  const listEl = document.querySelector("#activity-list");
+  if (!listEl || !emptyEl) return;
+
+  const entries = Ledger.entries();
+  listEl.replaceChildren();
+  if (!entries.length) {
+    emptyEl.hidden = false;
+    return;
+  }
+  emptyEl.hidden = true;
+  for (const e of entries.slice(-6).reverse()) {
+    const li = el("li", undefined, { class: e.kind === "sent" ? "is-sent" : "is-blocked" });
+    const title = e.kind === "sent" ? `Shared with ${e.peer}` : `Stopped: ${e.peer}`;
+    const detail = e.kind === "sent"
+      ? `Shared: ${fieldNames(e.sent || [])} · ${new Date(e.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
+      : `Nothing left your browser · ${new Date(e.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+    li.append(el("strong", title), el("small", detail));
+    listEl.append(li);
+  }
+}
+
 function renderBoard() {
+  renderActivitySidebar();
+  renderPrivacySidebar();
   const root = document.querySelector("#hero-board");
   if (!root) {
     return;
@@ -959,6 +1112,7 @@ function setupTour() {
       clearSpotlights();
       const target = step.spotlight ? document.querySelector(step.spotlight) : null;
       target?.classList.add("tour-spotlight");
+      target?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
     },
     onRender: (step, idx, total, playing) => {
       if (!step) return;
@@ -988,6 +1142,64 @@ function setupTour() {
 
 if (typeof document !== "undefined") {
   setupTabs();
+
+  const jumpToWorkbench = (tabName, stepNum = 2, targetSelector = "#workbench") => {
+    setActiveStep(stepNum);
+    switchTab(tabName);
+    document.querySelector(targetSelector)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  document.querySelector("#step-1")?.addEventListener("click", () => {
+    setActiveStep(1);
+    document.querySelector("#assistant-first")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  document.querySelector("#step-2")?.addEventListener("click", () => jumpToWorkbench("privacy", 2));
+  document.querySelector("#step-3")?.addEventListener("click", () => jumpToWorkbench("plan", 3));
+
+  document.querySelectorAll(".need-chip").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".need-chip").forEach((c) => c.classList.remove("selected"));
+      btn.classList.add("selected");
+      setActiveStep(1);
+      if (btn.dataset.prompt) {
+        fillChatPrompt(btn.dataset.prompt);
+      }
+    });
+  });
+
+  document.querySelector("#privacy-open")?.addEventListener("click", () => {
+    const dlg = document.querySelector("#share-dialog");
+    if (dlg && typeof dlg.showModal === "function") {
+      dlg.showModal();
+    } else {
+      jumpToWorkbench("privacy", 2);
+    }
+  });
+  document.querySelector("#modal-jump-privacy")?.addEventListener("click", () => {
+    document.querySelector("#share-dialog")?.close();
+    jumpToWorkbench("privacy", 2);
+  });
+  document.querySelector("#privacy-details")?.addEventListener("click", () => jumpToWorkbench("privacy", 2));
+  document.querySelector("#profile-button")?.addEventListener("click", () => {
+    setActiveStep(2);
+    switchTab("privacy");
+    const drawer = document.querySelector(".profile-drawer");
+    if (drawer) drawer.open = true;
+    drawer?.scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+  document.querySelector("#network-button")?.addEventListener("click", () => jumpToWorkbench("flow", 2));
+  document.querySelector("#receipt-button")?.addEventListener("click", () => jumpToWorkbench("trust", 2));
+  document.querySelector("#safety-open-button")?.addEventListener("click", () => jumpToWorkbench("trust", 2, "#safety-section"));
+
+  document.querySelectorAll("[data-open-tab]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const tab = button.dataset.openTab;
+      if (tab === "plan" && !Plan.current()) {
+        Offline.buildPlan();
+      }
+      jumpToWorkbench(tab, tab === "plan" ? 3 : 2);
+    });
+  });
   setupDiscovery();
   setupReceipts();
   setupVoice();
@@ -1060,6 +1272,8 @@ if (typeof document !== "undefined") {
     Ledger.clear();
     Plan.clear();
     Catalog.clearCustom();
+    document.querySelectorAll(".need-chip").forEach((c) => c.classList.remove("selected"));
+    setActiveStep(1);
     renderProfile();
     renderMatrix();
     renderPreferences();
