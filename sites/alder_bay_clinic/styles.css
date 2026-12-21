@@ -90,8 +90,8 @@ body .assistant>h2,body .assistant>p:not(#assistant-status){display:none}
 body:has(#agent-app.ns-composed-app) #assistant-status{display:none}
 body #agent-app{--ns-font:var(--font-body);--ns-primary:#8a2b4a;--ns-accent:#8a2b4a;--ns-bg:#fcfdfa;--ns-fg:#162c2c;--ns-border:#dce5df;--ns-msgbg:#eef4ef;--ns-panelbg:#f7f9f5;--ns-muted:#637472}
 body #agent-app .assistant-panels{display:flex;flex-direction:column;gap:.65rem;margin-top:.55rem}
-body #agent-app.ns-composed-app [data-ns-slot="chat"]{height:390px}
-body #agent-app.ns-composed-app [data-ns-slot="chat"]>.ns-chat{min-height:390px;border-radius:13px;border:1px solid #dbe4de}
+body #agent-app.ns-composed-app [data-ns-slot="chat"]{height:480px;min-height:480px}
+body #agent-app.ns-composed-app [data-ns-slot="chat"]>.ns-chat{min-height:480px;border-radius:13px;border:1px solid #dbe4de}
 body #agent-app .ns-agents{padding:.65rem .75rem;border-radius:12px}
 body #agent-app #ns-anodes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem}
 body #agent-app .ns-anode{padding:.42rem .58rem}

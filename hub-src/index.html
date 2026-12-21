@@ -31,14 +31,6 @@
     </a>
 
     <div class="topbar-right">
-      <label class="compact-select" title="Plan output language">
-        <span class="sr-only">Language</span>
-        <select id="pref-language" aria-label="Plan language"></select>
-      </label>
-      <label class="compact-select hide-sm" title="Plan reading level">
-        <span class="sr-only">Reading level</span>
-        <select id="pref-level" aria-label="Plan reading level"></select>
-      </label>
       <span class="demo-pill" title="Fictional town of Alder Bay — not real services or advice">
         <span class="status-dot"></span>Alder Bay demo
       </span>
@@ -341,6 +333,20 @@ __ASSISTANT__
         </div>
 
         <button class="outline-button" id="privacy-details" type="button">See privacy controls <span>&rarr;</span></button>
+
+        <details class="plan-preferences">
+          <summary>Plan preferences <small>Language and reading level</small></summary>
+          <div class="plan-preference-fields">
+            <label class="compact-select" title="Plan output language">
+              <span>Language</span>
+              <select id="pref-language" aria-label="Plan language"></select>
+            </label>
+            <label class="compact-select" title="Plan reading level">
+              <span>Reading level</span>
+              <select id="pref-level" aria-label="Plan reading level"></select>
+            </label>
+          </div>
+        </details>
       </section>
 
       <section class="activity-card">

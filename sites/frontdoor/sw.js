@@ -3,7 +3,7 @@
 // visitors on spotty mobile data or disconnected kiosks can still check fit, build an
 // offline deterministic action plan, view privacy receipts, and print takeaway sheets.
 
-const CACHE_NAME = "opendoor-frontdoor-v3-49949d22";
+const CACHE_NAME = "opendoor-frontdoor-v3-ce945251";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -64,14 +64,14 @@ self.addEventListener("fetch", (event) => {
           caches.open(CACHE_NAME).then((c) => c.put(req, clone));
           return res;
         })
-        .catch(() => caches.match(req))
+        .catch(() => caches.match(req, { ignoreSearch: true }))
     );
     return;
   }
 
   // Cache-first with background refresh for static JS/CSS/HTML shell.
   event.respondWith(
-    caches.match(req).then((cached) => {
+    caches.match(req, { ignoreSearch: true }).then((cached) => {
       const networkFetch = fetch(req)
         .then((res) => {
           const clone = res.clone();

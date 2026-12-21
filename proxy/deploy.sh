@@ -10,7 +10,9 @@ NAME=opendoor-llm-proxy
 TABLE=opendoor-llm-limits
 MODEL_ID=us.anthropic.claude-haiku-4-5-20251001-v1:0
 BASE_MODEL=anthropic.claude-haiku-4-5-20251001-v1:0
-ORIGINS="${1:-http://localhost:8090,http://127.0.0.1:8091,http://127.0.0.1:8092,http://127.0.0.1:8093,http://127.0.0.1:8094}"
+PUBLIC_ORIGINS="https://opendoor-frontdoor.vercel.app,https://opendoor-alderbayfoodbank.vercel.app,https://opendoor-alderbayclinic.vercel.app,https://opendoor-alderbaylegalaid.vercel.app,https://opendoor-alderbayrides.vercel.app"
+LOCAL_ORIGINS="http://localhost:8090,http://127.0.0.1:8091,http://127.0.0.1:8092,http://127.0.0.1:8093,http://127.0.0.1:8094"
+ORIGINS="${1:-${PUBLIC_ORIGINS},${LOCAL_ORIGINS}}"
 
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
 ROLE_ARN="arn:aws:iam::${ACCOUNT}:role/${NAME}-role"
