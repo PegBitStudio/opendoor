@@ -93,5 +93,12 @@ if (assetMatch) {
     `const CACHE_NAME = "opendoor-frontdoor-v3-${digest}";`
   );
   fs.writeFileSync(swPath, stamped);
+
+  // Also stamp ?v=<digest> onto styles.css and script.js in generated index.html so any
+  // visitor with an older Service Worker immediately fetches fresh CSS/JS without waiting.
+  const stampedIndex = fs.readFileSync(indexFile, "utf8")
+    .replace('href="styles.css"', `href="styles.css?v=${digest}"`)
+    .replace('src="script.js"', `src="script.js?v=${digest}"`);
+  fs.writeFileSync(indexFile, stampedIndex);
 }
 console.log("generated frontdoor");

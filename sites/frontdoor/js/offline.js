@@ -220,11 +220,21 @@ export class Offline {
 
   /** Register the offline Service Worker in supporting browsers. */
   static async registerServiceWorker() {
-    if (!globalThis.navigator?.serviceWorker) {
+    const sw = globalThis.navigator?.serviceWorker;
+    if (!sw) {
       return { supported: false, registered: false };
     }
     try {
-      await globalThis.navigator.serviceWorker.register("./sw.js", { scope: "./" });
+      const hadController = Boolean(sw.controller);
+      let reloading = false;
+      sw.addEventListener?.("controllerchange", () => {
+        if (hadController && !reloading) {
+          reloading = true;
+          globalThis.location?.reload?.();
+        }
+      });
+      const reg = await sw.register("./sw.js", { scope: "./", updateViaCache: "none" });
+      reg?.update?.().catch?.(() => {});
       return { supported: true, registered: true };
     } catch {
       return { supported: true, registered: false };
