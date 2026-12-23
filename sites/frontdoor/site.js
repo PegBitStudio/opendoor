@@ -18,7 +18,7 @@ export class AssistantMount {
   /**
    * The first chat message once the visitor has a key: what the assistant can do here.
    */
-  static GREETING = "Hi. Tell me what is going on and I will ask the right Alder Bay services for you. I only share the facts you have allowed for each one, and I ask your OK before contacting any of them.";
+  static GREETING = "Hi. Tell me what is going on and I will ask the right Alder Bay services for you. I only share the facts you have allowed for each one, and I ask your OK before contacting any of them. An AI service reads this chat to answer you, so leave out anything you do not want it to see.";
 
   /**
    * The confirmation dialog's words for each irreversible action. Name each button after
@@ -139,15 +139,17 @@ export class AssistantMount {
    */
   static async consent(info) {
     // The disclosure guard: if the request mentions a fact the visitor has not allowed for
-    // this service, decline before the card is even shown, and record it.
+    // this service, decline before the card is even shown, record it, and say so.
     const inspection = Guard.inspect(info);
     if (inspection.decision === "decline") {
       Guard.record(info, inspection, "decline");
+      AssistantMount.guardNote(Guard.blockedMessage(inspection));
       return "decline";
     }
     // defaultConsent() adds the card at once. The card has no role, and the stylesheet
     // hides the status line while it waits, so name the card and focus its title.
     const answer = AssistantMount.defaultConsent(info);
+    AssistantMount.explainCard(info, inspection);
     AssistantMount.focusConsentCard();
     const decision = await answer;
     // Answering the card removes its buttons, so focus may fall to the page body.
@@ -155,6 +157,44 @@ export class AssistantMount {
     Guard.record(info, inspection, decision);
     // Never remember "always": every contact must pass the guard and show its card.
     return decision === "always" ? "allow" : decision;
+  }
+
+  /**
+   * Show the whole request on the newest card (the runtime cuts it at 140 characters),
+   * and warn when it mentions a private fact that is switched off for this service.
+   */
+  static explainCard(info, inspection) {
+    const cards = document.querySelectorAll("#ns-msgs .ns-consent");
+    const card = cards[cards.length - 1];
+    const request = card ? card.querySelector(".ns-consent-req") : null;
+    if (!request) {
+      return;
+    }
+    request.textContent = "“" + info.requestText + "”";
+    // Every contact is asked about again, so do not offer a button that says otherwise.
+    card.querySelector('[data-d="always"]')?.remove();
+    const warning = Guard.reviewMessage(inspection);
+    if (warning) {
+      const note = document.createElement("div");
+      note.className = "guard-warning";
+      note.textContent = warning;
+      request.after(note);
+    }
+  }
+
+  /**
+   * Tell the visitor in the chat that the guard stopped a request.
+   */
+  static guardNote(text) {
+    const list = document.querySelector("#ns-msgs");
+    if (list) {
+      const note = document.createElement("div");
+      note.className = "ns-msg bot guard-warning";
+      note.setAttribute("role", "status");
+      note.textContent = text;
+      list.append(note);
+      list.scrollTop = list.scrollHeight;
+    }
   }
 
   /**

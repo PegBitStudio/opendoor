@@ -31,7 +31,8 @@ Never ask for names, phone numbers, email addresses, passwords or payment detail
 You give information, not medical, legal or immigration advice. For an emergency, tell the visitor to call the local emergency number.
 """,
             "privacy_rules": """
-PRIVACY: The visitor's profile is private. Before you contact any service, call website_get_shareable_facts for that service and use ONLY the facts it returns, in plain words. Never mention a fact it did not return, even if the visitor told you in chat. If a service needs a fact that was not returned, ask the visitor whether they want to share it with that service, and tell them they can switch it on in "Who can see what" on this page. Never put a name, phone number, email or address in a request.
+PRIVACY: The visitor's profile is private. Before you contact any service, call website_get_shareable_facts for that service and use ONLY the facts it returns, in plain words. Never mention a fact it did not return, even if the visitor told you in chat. If a service needs a fact that was not returned, ask the visitor whether they want to share it with that service, and tell them they can switch it on in "Who can see what" on this page. Never put a name, phone number, email or address in a request. Do not hint at a fact that was not returned either, for example by asking a service whether it matters.
+Immigration status can never go to a service, not even as a general question. If the visitor asks you to share it, say that Front Door does not do that and that they can ask the service themselves by phone.
 If the visitor tells you a fact, you may save it with website_save_fact. Saving does not share it.
 """,
             "partner_rules": """

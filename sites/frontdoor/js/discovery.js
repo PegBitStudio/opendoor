@@ -243,13 +243,14 @@ export class Discovery {
       Guard.record(info, inspection, "decline");
       return { ok: false, blocked: true, reason: "Blocked by disclosure guard." };
     }
-    Guard.record(info, inspection, "allow");
+    // Nothing goes over the network here, and the log must not claim otherwise.
+    Guard.record(info, inspection, "allow", { simulated: true });
     return {
       ok: true,
       service: service.name,
       requestText,
-      sentFields: Object.keys(allowedFacts),
-      withheldFields: Profile.withheld(service.id),
+      sentFields: inspection.mentioned,
+      withheldFields: Profile.withheld(service.id).filter((id) => !inspection.mentioned.includes(id)),
     };
   }
 

@@ -2135,6 +2135,20 @@ body #agent-app .ns-agents {
   transform: translateX(2px);
 }
 
+.guard-warning {
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border-left: 3px solid #b45309;
+  background: #fff3d6;
+  color: #5f3206;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.ai-note {
+  margin-top: 6px;
+}
+
 .erase-button {
   display: block;
   margin: 13px auto 0;

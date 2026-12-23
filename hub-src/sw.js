@@ -25,6 +25,7 @@ const CORE_ASSETS = [
   "./js/profile.js",
   "./js/receipt.js",
   "./js/safety.js",
+  "./js/topics.js",
   "./js/tour.js",
   "./js/voice.js",
   "./demo-peers/warming_shelter/agent-manifest.json",

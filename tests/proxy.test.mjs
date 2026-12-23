@@ -2,7 +2,7 @@
 // messages and tools into Bedrock's Converse format.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { toConverse, toToolConfig } from "../proxy/index.mjs";
+import { estimateTokens, reserveTokens, toConverse, toToolConfig, visitorKey } from "../proxy/index.mjs";
 
 test("system text is separated, and the first message is always from the user", () => {
   const { system, messages } = toConverse([
@@ -53,4 +53,53 @@ test("tools become a Bedrock tool config, and no tools means none", () => {
   const config = toToolConfig([{ type: "function", function: { name: "f", description: "d", parameters: { type: "object", properties: {} } } }]);
   assert.equal(config.tools[0].toolSpec.name, "f");
   assert.deepEqual(config.tools[0].toolSpec.inputSchema.json, { type: "object", properties: {} });
+});
+
+// The limits, with a counter table held in memory.
+const LIMITS = {
+  hourlyRequests: 200, dailyRequests: 3000, visitorDailyTokens: 500, dailyTokens: 1500,
+  totalTokens: 6000, judgingReserve: 4000, judgingStarts: "2027-01-11T16:00:00Z",
+};
+function counters(start = {}) {
+  const table = { ...start };
+  return { table, add: async (key, amount) => (table[key] = (table[key] || 0) + amount) };
+}
+const BEFORE = new Date("2027-01-05T10:00:00Z");
+const DURING = new Date("2027-01-12T10:00:00Z");
+
+test("limits: tokens are set aside first and corrected to real use", async () => {
+  const { table, add } = counters();
+  const call = await reserveTokens(LIMITS, add, { ip: "1.2.3.4", estimate: 300, now: BEFORE });
+  assert.equal(call.ok, true);
+  assert.equal(table["total#tok"], 300);
+  await call.settle(120);
+  assert.equal(table["total#tok"], 120);
+  assert.equal(table["ip#1.2.3.4#2027-01-05#tok"], 120);
+});
+
+test("limits: many calls at once cannot run past one visitor's share", async () => {
+  const { table, add } = counters();
+  const calls = await Promise.all(Array.from({ length: 20 }, () => reserveTokens(LIMITS, add, { ip: "1.2.3.4", estimate: 100, now: BEFORE })));
+  assert.ok(calls.filter((c) => c.ok).length <= 5);
+  assert.ok(table["total#tok"] <= 500, "refused calls give their tokens back");
+  const other = await reserveTokens(LIMITS, add, { ip: "5.6.7.8", estimate: 100, now: BEFORE });
+  assert.equal(other.ok, true, "another visitor is not affected");
+});
+
+test("limits: the judging reserve is locked before judging and open during it", async () => {
+  const early = counters({ "total#tok": 1950 });
+  const refused = await reserveTokens(LIMITS, early.add, { ip: "1.2.3.4", estimate: 100, now: BEFORE });
+  assert.deepEqual([refused.ok, refused.reason], [false, "site"]);
+  assert.equal(early.table["total#tok"], 1950);
+  const late = counters({ "total#tok": 1950 });
+  assert.equal((await reserveTokens(LIMITS, late.add, { ip: "1.2.3.4", estimate: 100, now: DURING })).ok, true);
+  const spent = counters({ "total#tok": 5950 });
+  assert.equal((await reserveTokens(LIMITS, spent.add, { ip: "1.2.3.4", estimate: 100, now: DURING })).ok, false);
+});
+
+test("limits: addresses in one IPv6 block count as one visitor", () => {
+  assert.equal(visitorKey("2001:db8:1:2:aaaa::1"), visitorKey("2001:db8:1:2:bbbb:1:2:3"));
+  assert.notEqual(visitorKey("2001:db8:1:2::1"), visitorKey("2001:db8:1:3::1"));
+  assert.equal(visitorKey("1.2.3.4"), "1.2.3.4");
+  assert.ok(estimateTokens(3000, 1500) >= 2500);
 });

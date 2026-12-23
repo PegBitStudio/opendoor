@@ -74,7 +74,7 @@ export class Fields {
       optionLabels: { none: "No mobility aid", walker: "Walker or cane", wheelchair: "Wheelchair van needed" },
       private: true,
     },
-    // Never asked by any service. Shown to prove it never leaves the browser.
+    // Never asked by any service. The guard stops any request to a service that mentions it.
     {
       id: "immigration_status",
       label: "Immigration status",

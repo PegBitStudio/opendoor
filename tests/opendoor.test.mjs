@@ -504,3 +504,110 @@ test("no published file contains a key or token", () => {
 
 // The food bank's address in whichever mode (local or public) the sources are set to.
 const FOOD_ORIGIN = (await hub("catalog.js")).Catalog.SERVICES.find((s) => s.id === "alder_bay_food_bank").origin;
+
+const ask = (Guard, serviceOrigin, requestText) => Guard.inspect({ peerOrigin: serviceOrigin, peerLabel: "Service", requestText });
+
+test("guard: stops private topics typed only in chat, in paraphrase, and in Spanish or French", async () => {
+  const { Profile } = await hub("profile.js");
+  const { Guard } = await hub("guard.js");
+  Profile.clear();
+  const cases = {
+    immigration_status: [
+      "Household of 3 in the harbor area. Does immigration status affect eligibility for food assistance?",
+      "Household of 3 with no papers", "They don't have documents", "Familia de 3, indocumentada, sin papeles", "Famille de 3, sans-papiers",
+    ],
+    insurance: ["Visitor does not have insurance", "No tiene seguro médico"],
+    income_band: ["Family of 3, cannot afford food", "They earn very little", "Familia con bajos ingresos"],
+    need: ["Visitor has depression", "She is pregnant", "Está embarazada"],
+    mobility: ["Visitor uses a wheel chair", "Usa silla de ruedas"],
+    issue_type: ["They were evicted last week"],
+    "contact details": ["Contact 555-123-4567", "Write to jane@example.com", "Her name is Jane", "Lives at 14 Pine Street"],
+  };
+  for (const [id, texts] of Object.entries(cases)) {
+    for (const text of texts) {
+      const result = ask(Guard, FOOD_ORIGIN, text);
+      assert.equal(result.decision, "decline", text);
+      assert.ok(result.blocked.includes(id), `${text} -> ${result.blocked}`);
+      assert.match(Guard.blockedMessage(result), /Nothing was sent/);
+    }
+  }
+});
+
+test("guard: ordinary requests still go through", async () => {
+  const { Profile } = await hub("profile.js");
+  const { Catalog } = await hub("catalog.js");
+  const { Guard } = await hub("guard.js");
+  Profile.clear();
+  for (const [id, value] of Object.entries({ area: "harbor", household_size: "3", trip_type: "food", age_group: "senior" })) {
+    Profile.set(id, value);
+  }
+  const origin = (id) => Catalog.byId(id).origin;
+  for (const [id, text] of [
+    ["alder_bay_food_bank", "Household of 3 in the harbor area needs food support this week. Is proof of income needed?"],
+    ["alder_bay_clinic", "What are Harbor Walk-In Clinic hours for a routine checkup, and what does it cost for a senior citizen?"],
+    ["alder_bay_legal_aid", "What free help do you offer and when are you open?"],
+    ["alder_bay_rides", "Ride to Harbor Walk-In Clinic for a checkup on Friday for a senior. How do we book?"],
+  ]) {
+    const result = ask(Guard, origin(id), text);
+    assert.equal(result.decision, "allow", `${text} -> ${JSON.stringify(result.blocked)} ${JSON.stringify(result.review)}`);
+  }
+});
+
+test("guard: a switched-off topic the service does ask about gets a warning, and a switch clears it", async () => {
+  const { Profile } = await hub("profile.js");
+  const { Catalog } = await hub("catalog.js");
+  const { Guard } = await hub("guard.js");
+  Profile.clear();
+  const legal = Catalog.byId("alder_bay_legal_aid").origin;
+  const text = "Visitor got an eviction notice. When is the immigration desk open?";
+  const first = ask(Guard, legal, text);
+  assert.equal(first.decision, "review");
+  assert.match(Guard.reviewMessage(first), /legal issue/);
+  assert.equal(ask(Guard, legal, "Visitor is undocumented and got an eviction notice.").decision, "decline");
+  Profile.set("issue_type", "housing");
+  assert.equal(ask(Guard, legal, text).decision, "decline", "a saved fact that is switched off is stopped");
+  Profile.setAllowed("alder_bay_legal_aid", "issue_type", true);
+  assert.equal(ask(Guard, legal, text).decision, "allow");
+});
+
+test("log: lists the facts in the request, not everything that was allowed", async () => {
+  const { Profile } = await hub("profile.js");
+  const { Guard } = await hub("guard.js");
+  const { Ledger } = await hub("ledger.js");
+  Profile.clear();
+  Ledger.clear();
+  Profile.set("area", "harbor");
+  Profile.set("household_size", "3");
+  const log = (requestText) => {
+    const info = { peerOrigin: FOOD_ORIGIN, peerLabel: "Food Bank", requestText };
+    Guard.record(info, Guard.inspect(info), "allow");
+    return Ledger.entries().at(-1);
+  };
+  assert.deepEqual(log("What are your hours?").sent, []);
+  assert.deepEqual(log("We are a household of 3. What can we get?").sent, ["household_size"]);
+  assert.deepEqual(log("Household of 3 in the harbor area.").sent, ["area", "household_size"]);
+});
+
+test("erase: clears storage, the AI key and the chat, then reloads", async () => {
+  const { eraseEverything } = await import(new URL(`file:///${ROOT.replaceAll("\\", "/")}/sites/frontdoor/script.js`).href);
+  const box = { value: "I am undocumented" };
+  let chatCleared = false;
+  let reloaded = false;
+  const view = {
+    document: { querySelectorAll: () => [box], querySelector: () => ({ replaceChildren: () => { chatCleared = true; } }) },
+    localStorage: { data: { "opendoor.profile": "x", "nsweb-byok-profiles-v1": "key" }, clear() { this.data = {}; } },
+    sessionStorage: { data: { "nsweb-byok-tab-key": "key" }, clear() { this.data = {}; }, setItem(k, v) { this.data[k] = v; } },
+    location: { reload: () => { reloaded = true; } },
+  };
+  eraseEverything(view);
+  assert.equal(box.value, "");
+  assert.ok(chatCleared && reloaded);
+  assert.deepEqual(view.localStorage.data, {});
+  assert.deepEqual(view.sessionStorage.data, { "opendoor.erased": "1" });
+});
+
+test("wording: the page says that chat goes to an AI service and makes no blanket local-only claim", () => {
+  const page = fs.readFileSync(path.join(ROOT, "sites", "frontdoor", "index.html"), "utf8");
+  assert.match(page, /What you type here is sent to an AI service/);
+  assert.doesNotMatch(page, /Stays in this browser|Nothing leaves without|Your details stay on this device/);
+});

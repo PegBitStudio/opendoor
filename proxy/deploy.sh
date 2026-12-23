@@ -12,6 +12,14 @@ MODEL_ID=us.anthropic.claude-haiku-4-5-20251001-v1:0
 BASE_MODEL=anthropic.claude-haiku-4-5-20251001-v1:0
 PUBLIC_ORIGINS="https://opendoor-frontdoor.vercel.app,https://opendoor-alderbayfoodbank.vercel.app,https://opendoor-alderbayclinic.vercel.app,https://opendoor-alderbaylegalaid.vercel.app,https://opendoor-alderbayrides.vercel.app"
 LOCAL_ORIGINS="http://localhost:8090,http://127.0.0.1:8091,http://127.0.0.1:8092,http://127.0.0.1:8093,http://127.0.0.1:8094"
+# Free AI limits, in tokens. One question to Front Door uses roughly 25,000.
+# TOTAL_TOKENS is the spending cap for the whole event. JUDGING_RESERVE_TOKENS of it cannot
+# be used before JUDGING_STARTS.
+TOTAL_TOKENS="${TOTAL_TOKENS:-6000000}"
+JUDGING_RESERVE_TOKENS="${JUDGING_RESERVE_TOKENS:-4000000}"
+JUDGING_STARTS="${JUDGING_STARTS:-2027-01-11T16:00:00Z}"
+DAILY_TOKENS="${DAILY_TOKENS:-1500000}"
+VISITOR_DAILY_TOKENS="${VISITOR_DAILY_TOKENS:-500000}"
 ORIGINS="${1:-${PUBLIC_ORIGINS},${LOCAL_ORIGINS}}"
 
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
@@ -49,7 +57,7 @@ rm -f function.zip
 powershell.exe -NoProfile -Command "Compress-Archive -Path index.mjs -DestinationPath function.zip -Force"
 
 cat > env.tmp.json <<EOF
-{"Variables":{"MODEL_ID":"${MODEL_ID}","TABLE":"${TABLE}","ALLOWED_ORIGINS":"${ORIGINS}","DISABLED":"0"}}
+{"Variables":{"MODEL_ID":"${MODEL_ID}","TABLE":"${TABLE}","ALLOWED_ORIGINS":"${ORIGINS}","DISABLED":"0","TOTAL_TOKENS":"${TOTAL_TOKENS}","JUDGING_RESERVE_TOKENS":"${JUDGING_RESERVE_TOKENS}","JUDGING_STARTS":"${JUDGING_STARTS}","DAILY_TOKENS":"${DAILY_TOKENS}","VISITOR_DAILY_TOKENS":"${VISITOR_DAILY_TOKENS}"}}
 EOF
 
 echo "4/5 Lambda function"

@@ -31,19 +31,69 @@ fs.writeFileSync(cssFile, fs.readFileSync(cssFile, "utf8") + "\n" + fs.readFileS
 let site = fs.readFileSync(path.join(tpl, "site.js"), "utf8").replaceAll("\r\n", "\n");
 const patches = [
   [/import \{ App \} from "\.\/script\.js";\n/, 'import { Guard } from "./js/guard.js";\n'],
-  [/static GREETING = ".*?";/, 'static GREETING = "Hi. Tell me what is going on and I will ask the right Alder Bay services for you. I only share the facts you have allowed for each one, and I ask your OK before contacting any of them.";'],
+  [/static GREETING = ".*?";/, 'static GREETING = "Hi. Tell me what is going on and I will ask the right Alder Bay services for you. I only share the facts you have allowed for each one, and I ask your OK before contacting any of them. An AI service reads this chat to answer you, so leave out anything you do not want it to see.";'],
   [/static DIALOGS = \{[\s\S]*?\n  \};/, "static DIALOGS = {};"],
   [
     /static async consent\(info\) \{\n/,
     `static async consent(info) {
     // The disclosure guard: if the request mentions a fact the visitor has not allowed for
-    // this service, decline before the card is even shown, and record it.
+    // this service, decline before the card is even shown, record it, and say so.
     const inspection = Guard.inspect(info);
     if (inspection.decision === "decline") {
       Guard.record(info, inspection, "decline");
+      AssistantMount.guardNote(Guard.blockedMessage(inspection));
       return "decline";
     }
 `,
+  ],
+  [
+    /AssistantMount\.focusConsentCard\(\);\n    const decision/,
+    `AssistantMount.explainCard(info, inspection);
+    AssistantMount.focusConsentCard();
+    const decision`,
+  ],
+  [
+    /  \/\*\*\n   \* Name the newest consent card/,
+    `  /**
+   * Show the whole request on the newest card (the runtime cuts it at 140 characters),
+   * and warn when it mentions a private fact that is switched off for this service.
+   */
+  static explainCard(info, inspection) {
+    const cards = document.querySelectorAll("#ns-msgs .ns-consent");
+    const card = cards[cards.length - 1];
+    const request = card ? card.querySelector(".ns-consent-req") : null;
+    if (!request) {
+      return;
+    }
+    request.textContent = "\u201c" + info.requestText + "\u201d";
+    // Every contact is asked about again, so do not offer a button that says otherwise.
+    card.querySelector('[data-d="always"]')?.remove();
+    const warning = Guard.reviewMessage(inspection);
+    if (warning) {
+      const note = document.createElement("div");
+      note.className = "guard-warning";
+      note.textContent = warning;
+      request.after(note);
+    }
+  }
+
+  /**
+   * Tell the visitor in the chat that the guard stopped a request.
+   */
+  static guardNote(text) {
+    const list = document.querySelector("#ns-msgs");
+    if (list) {
+      const note = document.createElement("div");
+      note.className = "ns-msg bot guard-warning";
+      note.setAttribute("role", "status");
+      note.textContent = text;
+      list.append(note);
+      list.scrollTop = list.scrollHeight;
+    }
+  }
+
+  /**
+   * Name the newest consent card`,
   ],
   [
     /AssistantMount\.keepFocusInChat\(\);\n    return decision;/,

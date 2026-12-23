@@ -838,9 +838,9 @@ function indexHtml(service, assistantSection, hub) {
     <aside class="assistant-col" aria-label="${service.name} assistant">
       <section class="card assistant-card">
         <div class="assistant-intro">
-          <span class="eyebrow">On-Device Service Assistant</span>
+          <span class="eyebrow">Service Assistant</span>
           <h2>Ask ${service.name}</h2>
-          <p class="sub">Ask about hours, offerings, or eligibility. Share as little as you like.</p>
+          <p class="sub">Ask about hours, offerings, or eligibility. Share as little as you like: an AI service reads what you type here so it can answer.</p>
         </div>
         <div class="prompt-bar">
           <span class="prompt-label">Tap a question to fill chat:</span>

@@ -86,13 +86,14 @@
       <section id="assistant-first" class="request-card no-print" aria-labelledby="request-title">
         <div class="card-topline">
           <span class="section-number">01 / START HERE</span>
-          <span class="local-note"><span class="lock-icon" aria-hidden="true">&#8977;</span> Stays in this browser</span>
+          <span class="local-note">Chat uses an AI service</span>
         </div>
 
         <div class="request-heading-row">
           <div>
             <h2 id="request-title">What would you like help with?</h2>
-            <p class="card-copy">A few words are enough. You can add details later, and Front Door asks before contacting any service.</p>
+            <p class="card-copy">A few words are enough. You can add details later, and Front Door asks before contacting any community service.</p>
+            <p class="card-copy ai-note"><strong>What you type here is sent to an AI service</strong> so it can answer: Amazon Bedrock by default, or the provider you choose in AI model settings. Leave out anything you do not want it to see, or use the offline plan, which sends nothing.</p>
           </div>
           <button id="voice-mic-btn" type="button" class="voice-btn" title="Speak your situation into the chat box using browser speech recognition">
             &#127908; Speak situation
@@ -301,9 +302,9 @@ __ASSISTANT__
             <span class="section-number">YOUR CHOICE, ALWAYS</span>
             <h2>Your privacy</h2>
           </div>
-          <span class="private-badge">Private</span>
+          <span class="private-badge">You decide</span>
         </div>
-        <p class="aside-copy">Your details stay on this device unless you choose to share specific facts with a service.</p>
+        <p class="aside-copy">Your profile is saved on this device. A community service gets a request only after you approve it. The AI service that runs the chat sees what you type, and the facts you allow for a service.</p>
 
         <div class="privacy-meter" role="status" aria-live="polite">
           <div class="meter-row">
@@ -320,7 +321,7 @@ __ASSISTANT__
         <div class="privacy-list">
           <div>
             <span class="privacy-check" aria-hidden="true">&#10003;</span>
-            <span><b>No account needed</b><small>Your profile stays here</small></span>
+            <span><b>No account needed</b><small>Your profile is saved here</small></span>
           </div>
           <div>
             <span class="privacy-check" aria-hidden="true">&#10003;</span>
@@ -328,7 +329,7 @@ __ASSISTANT__
           </div>
           <div>
             <span class="privacy-check" aria-hidden="true">&#10003;</span>
-            <span><b>Erase when you leave</b><small>Clear this browser in one tap</small></span>
+            <span><b>Erase when you leave</b><small>Clears the chat, profile and log</small></span>
           </div>
         </div>
 
@@ -363,8 +364,9 @@ __ASSISTANT__
         <p class="activity-empty" id="activity-empty">
           <span class="empty-eye" aria-hidden="true">&#9678;</span>
           Your activity will appear here.<br>
-          <b>Nothing has been shared.</b>
+          <b>No service has been contacted.</b>
         </p>
+        <p class="aside-copy">This lists contacts with community services. Chat messages also go to the AI service.</p>
         <ol class="activity-list" id="activity-list"></ol>
 
         <div class="activity-links">
@@ -382,9 +384,10 @@ __ASSISTANT__
         <button id="start-tour" type="button" aria-label="Start guided tour" title="Start interactive 5-step guided tour">&rarr;</button>
       </section>
 
-      <button class="erase-button" id="erase" type="button" title="Clear all profile facts, permissions, custom sites, plans, and logs from this browser">
+      <button class="erase-button" id="erase" type="button" title="Clear the chat, profile facts, permissions, saved AI key, custom sites, plans, and logs from this browser">
         Erase local data
       </button>
+      <p id="erase-status" class="aside-copy" role="status"></p>
     </aside>
   </main>
 
@@ -408,8 +411,8 @@ __ASSISTANT__
       <div class="modal-preview">
         <span class="modal-lock" aria-hidden="true">&#8977;</span>
         <span>
-          <b id="modal-share-headline">Nothing leaves without your approval.</b>
-          <small id="modal-share-sub">Every approved or blocked contact is logged in your verifiable privacy receipt.</small>
+          <b id="modal-share-headline">No service is contacted without your approval.</b>
+          <small id="modal-share-sub">Every approved or blocked contact is logged in your privacy receipt. Your chat messages also go to the AI service that writes the replies.</small>
         </span>
       </div>
       <div class="modal-actions">

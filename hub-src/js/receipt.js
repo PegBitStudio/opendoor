@@ -96,6 +96,7 @@ export class Receipt {
       blockedCount: chain.filter((c) => c.kind === "blocked").length,
       declinedCount: chain.filter((c) => c.kind === "declined").length,
       privateValuesIncluded: false,
+      scope: "Contacts with community services. Chat messages sent to the AI service are not listed.",
     };
 
     const headPayload = JSON.stringify({
@@ -218,12 +219,13 @@ export class Receipt {
       `Issued: ${receipt.issuedAt}`,
       `Origin: ${receipt.issuerOrigin}`,
       `Events: ${receipt.summary.totalEvents} (${receipt.summary.sentCount} sent, ${receipt.summary.blockedCount} blocked, ${receipt.summary.declinedCount} declined)`,
+      `Covers: ${receipt.summary.scope}`,
       `Chain Head SHA-256: ${receipt.headHash}`,
       `ECDSA-P256 Signature: ${receipt.proof.signature.slice(0, 32)}...`,
       "------------------------------------------------------------",
     ];
     if (!receipt.chain.length) {
-      lines.push("No external contacts occurred during this session.");
+      lines.push("No community service was contacted during this session.");
     }
     for (const c of receipt.chain) {
       lines.push(

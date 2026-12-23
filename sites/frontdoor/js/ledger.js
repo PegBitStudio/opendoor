@@ -1,5 +1,7 @@
 // "What left my browser": one line for every contact decision. Stored in sessionStorage so
 // it clears when the tab closes. It records field names and decisions, never field values.
+// It covers contacts with community services. Chat text also goes to the AI service, which
+// the page says next to the chat and next to this log.
 const KEY = "opendoor.ledger";
 
 export class Ledger {

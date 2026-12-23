@@ -105,6 +105,24 @@ const SAMPLE_PROMPTS = [
   },
 ];
 
+const ERASED_KEY = "opendoor.erased";
+
+/**
+ * Leave nothing behind for the next person on a shared computer. This site has its origin
+ * to itself, so all of its storage goes, including a visitor's AI key. The chat lives in
+ * the page and the runtime's memory, so the page also reloads: that ends a running answer
+ * and drops the conversation with it.
+ */
+export function eraseEverything(view = globalThis) {
+  // Browsers can put typed text back after a reload, so empty the boxes first.
+  view.document.querySelectorAll("input, textarea").forEach((box) => { box.value = ""; });
+  view.document.querySelector("#ns-msgs")?.replaceChildren();
+  view.localStorage.clear();
+  view.sessionStorage.clear();
+  view.sessionStorage.setItem(ERASED_KEY, "1");
+  view.location.reload();
+}
+
 const TAB_IDS = ["privacy", "flow", "trust", "plan"];
 
 function el(tag, text, attrs = {}) {
@@ -518,7 +536,7 @@ function renderMatrix() {
     document.createTextNode(
       immVal
         ? `Immigration status (${Fields.optionLabel("immigration_status", immVal)}) has no share switch and is blocked from every service.`
-        : "Immigration status is never asked by any Alder Bay service and has no share switch—it never leaves this browser."
+        : "Immigration status is never asked by any Alder Bay service and has no share switch. Requests that mention it are stopped. If you type it in the chat, the AI service still sees it."
     )
   );
   root.append(never);
@@ -588,7 +606,7 @@ function renderDiscoveryReport(report) {
     });
     simBtn.addEventListener("click", () => {
       const res = Discovery.simulateAdversarialAttack(report);
-      const msg = el("div", `Guard stopped the injected draft before consent card! Reason: ${res.reason}. Nothing left your browser.`, {
+      const msg = el("div", `Guard stopped the injected draft before consent card! Reason: ${res.reason}. Nothing was sent to that site.`, {
         class: "attack-stopped-note",
       });
       card.append(msg);
@@ -812,10 +830,10 @@ function renderActivitySidebar() {
   emptyEl.hidden = true;
   for (const e of entries.slice(-6).reverse()) {
     const li = el("li", undefined, { class: e.kind === "sent" ? "is-sent" : "is-blocked" });
-    const title = e.kind === "sent" ? `Shared with ${e.peer}` : `Stopped: ${e.peer}`;
+    const title = e.kind === "sent" ? `Sent to ${e.peer}` : `Stopped: ${e.peer}`;
     const detail = e.kind === "sent"
       ? `Shared: ${fieldNames(e.sent || [])} · ${new Date(e.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
-      : `Nothing left your browser · ${new Date(e.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+      : `Nothing was sent to this service · ${new Date(e.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
     li.append(el("strong", title), el("small", detail));
     listEl.append(li);
   }
@@ -871,8 +889,8 @@ function renderLedger() {
   if (!entries.length) {
     const empty = el("div", undefined, { class: "empty-state" });
     empty.append(
-      el("strong", "Nothing has left your browser yet."),
-      el("p", "Every approved peer request—and every blocked attempt—appears here in real time.")
+      el("strong", "No service has been contacted yet."),
+      el("p", "Every approved request to a service, and every blocked attempt, appears here. Chat messages also go to the AI service and are not listed.")
     );
     root.append(empty);
     return;
@@ -997,7 +1015,7 @@ function setupVoice() {
         micBtn.classList.toggle("is-listening", listening);
         micBtn.textContent = listening ? "● Listening… click to stop" : "🎤 Speak situation";
         if (listening) {
-          setVoiceNote("Listening on this device… speak your situation clearly.", "listening");
+          setVoiceNote("Listening… speak your situation clearly. Your browser may send the recording to its own speech service.", "listening");
         }
       },
       onError: (reason) => setVoiceNote(reason, "warn"),
@@ -1268,22 +1286,13 @@ if (typeof document !== "undefined") {
   document.querySelector("#erase")?.addEventListener("click", () => {
     Voice.stopSpeaking();
     Voice.stopDictation();
-    Profile.clear();
-    Ledger.clear();
-    Plan.clear();
-    Catalog.clearCustom();
-    document.querySelectorAll(".need-chip").forEach((c) => c.classList.remove("selected"));
-    setActiveStep(1);
-    renderProfile();
-    renderMatrix();
-    renderPreferences();
-    renderPlan();
-    renderFlow();
-    updateBadges();
-    document.querySelector("#safety-results")?.replaceChildren();
-    document.querySelector("#discovery-result")?.replaceChildren();
-    document.querySelector("#receipt-status")?.replaceChildren();
-    document.querySelector("#tour-coach")?.setAttribute("hidden", "");
-    clearSpotlights();
+    eraseEverything();
   });
+  if (globalThis.sessionStorage?.getItem(ERASED_KEY)) {
+    globalThis.sessionStorage.removeItem(ERASED_KEY);
+    const note = document.querySelector("#erase-status");
+    if (note) {
+      note.textContent = "Erased. The chat, profile, permissions, plan, log and any saved AI key are gone from this browser.";
+    }
+  }
 }
