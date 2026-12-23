@@ -12,6 +12,12 @@ import { Offline } from "./js/offline.js";
 import { Voice } from "./js/voice.js";
 import { Tour } from "./js/tour.js";
 
+function clearEraseNotice() {
+  if (typeof document === "undefined") return;
+  const note = document.querySelector("#erase-status");
+  if (note) note.textContent = "";
+}
+
 class FrontDoorPage {
   /** The services the visitor can ask (4 core + any visitor-added session services). */
   listServices() {
@@ -21,6 +27,18 @@ class FrontDoorPage {
       siteUrl: s.origin,
       networkUrl: Catalog.networkUrl(s),
       asks: s.fields,
+      fieldDetails: (s.fields || []).map((fid) => {
+        const f = Fields.byId(fid);
+        return f
+          ? {
+              id: f.id,
+              label: f.label,
+              private: Boolean(f.private),
+              allowedNow: Profile.isAllowed(s.id, f.id),
+              options: f.options.map((v) => ({ value: v, label: Fields.optionLabel(f, v) })),
+            }
+          : { id: fid };
+      }),
     }));
   }
 
@@ -30,13 +48,36 @@ class FrontDoorPage {
     if (!service) {
       return { ok: false, reason: `Unknown service ${serviceId}.` };
     }
-    return { ok: true, service: service.name, facts: Profile.shareable(serviceId), asks: service.fields };
+    const facts = Profile.shareable(serviceId);
+    const allSaved = Profile.all();
+    const unsharedFields = (service.fields || [])
+      .filter((fid) => facts[fid] === undefined)
+      .map((fid) => {
+        const f = Fields.byId(fid);
+        return {
+          id: fid,
+          label: f?.label || fid,
+          private: Boolean(f?.private),
+          switchOn: Profile.isAllowed(serviceId, fid),
+          savedLocally: allSaved[fid] !== undefined,
+          options: f ? f.options.map((v) => ({ value: v, label: Fields.optionLabel(f, v) })) : [],
+        };
+      });
+    return {
+      ok: true,
+      service: service.name,
+      facts,
+      asks: service.fields,
+      unsharedFields,
+      guidance: "Call this service now even if facts is empty: ask for its open hours, address, phone, and general offerings using ONLY the facts object above (never mention unsharedFields in the outgoing request).",
+    };
   }
 
   /** Save one fact the visitor told the assistant. Undoable on the page. */
   saveFact(id, value) {
     const result = Profile.set(id, value);
     if (result.ok && typeof document !== "undefined") {
+      clearEraseNotice();
       renderProfile();
       renderMatrix();
       renderFlow();
@@ -1236,6 +1277,7 @@ if (typeof document !== "undefined") {
 
   renderBoard();
   globalThis.addEventListener("opendoor-ledger", () => {
+    clearEraseNotice();
     renderLedger();
     renderBoard();
   });

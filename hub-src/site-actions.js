@@ -40,9 +40,12 @@ class SiteActions {
   }
 
   static saveAction() {
+    const valueGuide = Fields.ALL
+      .map((f) => `${f.id}: ${f.options.map((v) => `${v} (${Fields.optionLabel(f, v)})`).join(" | ")}`)
+      .join("; ");
     return {
       name: "save_fact",
-      description: "Save one fact the visitor just told you into their private profile on this device. Only call it when the visitor stated the fact. The visitor can change or clear it on the page. Sharing with any service is a separate choice they make.",
+      description: "Save one fact the visitor stated or clearly implied (e.g. ride to a clinic -> trip_type='medical'; checkup -> need='routine'; landlord/late-rent/eviction -> issue_type='housing'; walker/cane -> mobility='walker') into their private profile on this device. Saving does not share it; private switches stay off until the visitor turns them on.",
       effect: "write",
       inputSchema: {
         type: "object",
@@ -50,7 +53,7 @@ class SiteActions {
         required: ["field", "value"],
         properties: {
           field: { type: "string", enum: Fields.ALL.map((f) => f.id), description: "Which fact." },
-          value: { type: "string", description: "One of the field's allowed values." },
+          value: { type: "string", description: `Exact allowed enum value for the chosen field. Valid options -> ${valueGuide}` },
         },
       },
       execute: (args) => App.page.saveFact(args.field, args.value),
