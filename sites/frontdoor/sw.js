@@ -3,7 +3,7 @@
 // visitors on spotty mobile data or disconnected kiosks can still check fit, build an
 // offline deterministic action plan, view privacy receipts, and print takeaway sheets.
 
-const CACHE_NAME = "opendoor-frontdoor-v3-7f6e9863";
+const CACHE_NAME = "opendoor-frontdoor-v3-f2199dcb";
 const CORE_ASSETS = [
   "./",
   "./index.html",

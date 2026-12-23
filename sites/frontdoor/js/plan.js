@@ -174,15 +174,25 @@ export class Plan {
     if (!Array.isArray(steps) || !steps.length) {
       return { ok: false, reason: "Provide at least one step in the action plan." };
     }
-    const cleanSteps = steps.slice(0, 8).map((s) => ({
-      service: String(s.service || "Community service").trim(),
-      action: String(s.action || "").trim(),
-      when: String(s.when || "").trim(),
-      where: String(s.where || "").trim(),
-      phone: String(s.phone || "").trim(),
-      bring: String(s.bring || "").trim(),
-      status: String(s.status || "").trim(),
-    }));
+    const prevSteps = !isSample ? (Plan.current()?.steps || []) : [];
+    const isVague = (v) => !v || /\b(?:call for address|call to confirm\)$|see website)\b/i.test(v);
+    const cleanSteps = steps.slice(0, 8).map((s) => {
+      const name = String(s.service || "Community service").trim();
+      const prev = prevSteps.find((p) => p.service.toLowerCase() === name.toLowerCase());
+      const pick = (val, fallback) => {
+        const clean = String(val || "").trim();
+        return isVague(clean) && fallback ? fallback : clean;
+      };
+      return {
+        service: name,
+        action: String(s.action || prev?.action || "").trim(),
+        when: pick(s.when, prev?.when),
+        where: pick(s.where, prev?.where),
+        phone: pick(s.phone, prev?.phone),
+        bring: pick(s.bring, prev?.bring),
+        status: pick(s.status, prev?.status),
+      };
+    });
     const prefs = Plan.getPreferences();
     const saved = {
       title: String(title || "Your Alder Bay Action Plan").trim(),

@@ -33,7 +33,8 @@ You give information, not medical, legal or immigration advice. For an emergency
             "privacy_rules": """
 PRIVACY: Profile facts stay on this device and private switches start OFF.
 - Save every fact clearly stated or implied in chat with website_save_fact (ride to clinic -> trip_type="medical"; checkup -> need="routine"; landlord/rent/eviction -> issue_type="housing"; walker/cane -> mobility="walker"). Saving does not share it.
-- Before calling each matching service, call website_get_shareable_facts for it and use ONLY its returned `facts`. NEVER mention or hint at any unreturned private fact (eviction, rent, landlord, walker, wheelchair, uninsured, low income, cut hours, mental health).
+- Before calling each matching service, call website_get_shareable_facts for it and use ONLY its returned `facts`. NEVER mention or hint at any unreturned private fact, and NEVER include `area` (neighborhood) or `household_size` when calling Clinic, Legal Aid, or Rides (only Food Bank asks for those; our guard blocks extra fields!).
+- If a partner call returns "The user declined", say that the visitor or Front Door's local privacy guard stopped that request before sending (never say the service itself declined).
 - NEVER STALL ON MISSING OR SWITCHED-OFF FACTS: Even when `facts` is `{}` or partial, ALWAYS call every matching service in THIS same turn with a clean public question (e.g. "What free help do you offer, and what are your open hours, address, and phone?" or "How do we book a ride to a clinic checkup, and what are your hours and phone?").
 - Flipping a switch marks a fact "Ready to share"; a service receives it only when you call that service and the visitor clicks Allow.
 - Immigration status never goes to any service; say they can ask by phone if needed.
